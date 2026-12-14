@@ -140,27 +140,22 @@ jobs:
           mkdir -p dist
           B=target/release/bundle; [ "$RUNNER_OS" = "macOS" ] && B=target/universal-apple-darwin/release/bundle
           take() { # take <源文件> <新文件名>：连同 .sig 一起复制
-            [ -f "$1" ] || { echo "::error::缺少 $1"; exit 1; }
+            [ -n "$1" ] && [ -f "$1" ] || { echo "::error::缺少安装包：$2"; ls -R "$B" | head -50; exit 1; }
             cp "$1" "dist/$2"; [ -f "$1.sig" ] && cp "$1.sig" "dist/$2.sig"; true; }
-          for P in "YuntuSealBox:sealbox_" "YuntuSealBox-Keygen:sealbox-keygen_"; do
-            N=${P%%:*}
+          # 文件名含中文和空格：用 glob 取第一个匹配，避免 ls | head 在 pipefail 下中断
+          first() { [ -e "$1" ] && printf '%s' "$1"; true; }
+          for N in YuntuSealBox YuntuSealBox-Keygen; do
+            P="云图SealBox_"; [ "$N" = "YuntuSealBox-Keygen" ] && P="云图SealBox 授权工具_"
             case "$RUNNER_OS" in
               Windows)
-                S=$(ls $B/nsis/*-setup.exe | grep -v Keygen | grep -v 授权工具 | head -1)
-                [ "$N" = "YuntuSealBox-Keygen" ] && S=$(ls $B/nsis/*授权工具*-setup.exe | head -1)
-                take "$S" "${N}_${VERSION}_windows_x64-setup.exe" ;;
+                take "$(first "$B/nsis/$P"*-setup.exe)" "${N}_${VERSION}_windows_x64-setup.exe" ;;
               macOS)
-                if [ "$N" = "YuntuSealBox" ]; then A="$B/macos/云图SealBox.app"; D=$(ls $B/dmg/*.dmg | grep -v 授权工具 | head -1)
-                else A="$B/macos/云图SealBox 授权工具.app"; D=$(ls $B/dmg/*授权工具*.dmg | head -1); fi
-                take "$D" "${N}_${VERSION}_macos_universal.dmg"
-                [ -f "$A.tar.gz" ] && take "$A.tar.gz" "${N}_${VERSION}_macos_universal.app.tar.gz" ;;
+                A="$B/macos/云图SealBox.app"; [ "$N" = "YuntuSealBox-Keygen" ] && A="$B/macos/云图SealBox 授权工具.app"
+                take "$(first "$B/dmg/$P"*.dmg)" "${N}_${VERSION}_macos_universal.dmg"
+                if [ -f "$A.tar.gz" ]; then take "$A.tar.gz" "${N}_${VERSION}_macos_universal.app.tar.gz"; fi ;;
               Linux)
-                S=$(ls $B/appimage/*.AppImage | grep -v 授权工具 | head -1)
-                [ "$N" = "YuntuSealBox-Keygen" ] && S=$(ls $B/appimage/*授权工具*.AppImage | head -1)
-                take "$S" "${N}_${VERSION}_linux_amd64.AppImage"
-                S=$(ls $B/deb/*.deb | grep -v keygen | grep -v 授权工具 | head -1)
-                [ "$N" = "YuntuSealBox-Keygen" ] && S=$(ls $B/deb/*.deb | grep -E 'keygen|授权工具' | head -1)
-                take "$S" "${N}_${VERSION}_linux_amd64.deb" ;;
+                take "$(first "$B/appimage/$P"*.AppImage)" "${N}_${VERSION}_linux_amd64.AppImage"
+                take "$(first "$B/deb/$P"*.deb)" "${N}_${VERSION}_linux_amd64.deb" ;;
             esac
           done
           ls -la dist
