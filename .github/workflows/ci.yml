@@ -18,6 +18,52 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+      - name: Linux 系统依赖（WebKitGTK）
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev librsvg2-dev
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/sealbox/pnpm-lock.yaml
+      - name: 前端构建
+        working-directory: apps/sealbox
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
       - run: cargo fmt --all --check
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo clippy --locked -p sealbox --no-default-features --features custom-protocol -- -D warnings
       - run: cargo test --locked --workspace
+
+      # 构建「仅查看」模板，把演示目录打包进去，再运行无界面自检。
+      - name: 仅查看模板 + 打包自检
+        shell: bash
+        run: |
+          cargo build --release --locked -p seal-cli
+          cargo build --release --locked -p sealbox --no-default-features --features custom-protocol
+          EXT=""; [ "$RUNNER_OS" = "Windows" ] && EXT=".exe"
+          mkdir -p demo/文档 demo/源码
+          cp README.md demo/文档/说明.md
+          cp crates/seal-format/src/lib.rs demo/源码/lib.rs
+          head -c 3000000 /dev/urandom > demo/文档/图纸.dwg
+          ./target/release/seal$EXT issuer-init --out issuer.key > issuer.pub
+          ./target/release/seal$EXT pack demo -o "交付包$EXT" --issuer-pub "$(cat issuer.pub)" --host "target/release/sealbox$EXT" --recipient CI
+          ./target/release/seal$EXT info "交付包$EXT"
+          ./"交付包$EXT" --sealbox-self-check | tee check.json
+          grep -q '"ok":true' check.json
+          ls -la "target/release/sealbox$EXT" "交付包$EXT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sealbox-viewer-demo-${{ runner.os }}
+          path: |
+            交付包*
+            target/release/sealbox
+            target/release/sealbox.exe
+          if-no-files-found: ignore
+          retention-days: 7

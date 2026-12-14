@@ -10,7 +10,8 @@
 | --- | --- |
 | M0 计划与效果图 | 完成，效果图待确认 |
 | M1 核心库与命令行 | 完成 |
-| M2–M7 查看器、制作端、macOS、授权、格式、发布 | 未开始 |
+| M2 查看模式（Tauri 2 + Vue 3） | 完成：目录树、PDF/图片/音视频/代码/Markdown 预览、水印、截屏屏蔽、无界面自检 |
+| M3–M7 制作端、macOS、授权、Office 预览、发布 | 未开始 |
 
 ## 命令行（开发与自动化用）
 
@@ -37,11 +38,31 @@ docs/mockups         界面效果图源文件
 
 ## 截图
 
-| 制作 | 查看 |
-| --- | --- |
-| ![制作](docs/screenshots/mockups/maker-config-light.png) | ![查看](docs/screenshots/mockups/viewer-light.png) |
-| ![申请导出](docs/screenshots/mockups/export-light.png) | ![授权工具](docs/screenshots/mockups/keygen-dark.png) |
+真实应用（Linux 虚拟显示器中运行「仅查看」交付包）：
 
-（以上为效果图，正式界面实现后替换为真实截图。）
+| PDF | 图片 |
+| --- | --- |
+| ![PDF](docs/screenshots/app-linux-pdf.png) | ![图片](docs/screenshots/app-linux-image.png) |
+
+生产构建 + 演示数据（`apps/sealbox/scripts/screenshots.mjs`）：
+
+| 浅色 | 深色 |
+| --- | --- |
+| ![Markdown](docs/screenshots/viewer-markdown-light.png) | ![代码](docs/screenshots/viewer-code-dark.png) |
+| ![仅导出文件](docs/screenshots/viewer-export-only-light.png) | ![查看密码](docs/screenshots/viewer-password-dark.png) |
+
+窄窗口：![窄屏](docs/screenshots/viewer-narrow-light.png)
+
+制作端、申请导出、授权工具目前为效果图，见 [docs/screenshots/mockups](docs/screenshots/mockups)。
+
+## 开发
+
+```sh
+cd apps/sealbox && pnpm install
+pnpm tauri dev                                  # 制作模式；SEALBOX_OPEN=交付包 可直接打开
+# 「仅查看」模板（交付包使用的宿主程序）
+pnpm build && cargo build --release -p sealbox --no-default-features --features custom-protocol
+./交付包 --sealbox-self-check                    # 无界面自检
+```
 
 © M&J Group · 473276@qq.com

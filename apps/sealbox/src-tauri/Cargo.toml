@@ -1,0 +1,30 @@
+[package]
+name = "sealbox"
+description = "云图SealBox：加密交付包的制作与查看"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[lib]
+name = "sealbox_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+rfd = { version = "0.15", optional = true, default-features = false, features = ["xdg-portal", "tokio"] }
+serde.workspace = true
+serde_json.workspace = true
+hex.workspace = true
+seal-format.workspace = true
+seal-crypto.workspace = true
+
+[features]
+default = ["maker"]
+# 制作模式：打包、打开其他交付包。交付包里的「仅查看」版本关闭此特性。
+maker = ["dep:rfd"]
+# 由 tauri build 自动开启，用于生产环境内嵌前端资源。
+custom-protocol = ["tauri/custom-protocol"]

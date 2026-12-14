@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/seal-crypto", "crates/seal-format", "crates/seal-cli"]
+members = ["crates/seal-crypto", "crates/seal-format", "crates/seal-cli", "apps/sealbox/src-tauri"]
 
 [workspace.package]
 version = "0.1.0"

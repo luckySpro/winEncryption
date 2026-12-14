@@ -174,6 +174,10 @@ pub fn pack(
     let res = pack_inner(src, &tmp, host, opts, progress);
     match res {
         Ok(mut s) => {
+            // 输出沿用宿主程序的权限（Unix 上保留可执行位）。
+            if let Some(h) = host {
+                fs::set_permissions(&tmp, fs::metadata(h)?.permissions())?;
+            }
             fs::rename(&tmp, out)?;
             s.output_bytes = fs::metadata(out)?.len();
             Ok(s)

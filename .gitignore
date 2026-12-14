@@ -2,3 +2,4 @@
 *.seal
 .DS_Store
 Thumbs.db
+apps/sealbox/src-tauri/gen/

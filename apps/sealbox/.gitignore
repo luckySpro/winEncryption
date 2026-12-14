@@ -1,0 +1,4 @@
+public/pdfjs/
+dist/
+node_modules/
+public/demo/

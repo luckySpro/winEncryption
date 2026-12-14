@@ -133,6 +133,12 @@ fn appended_to_host_executable() {
     let (out, _) = build(t.path(), Some(&host), None);
     let bytes = fs::read(&out).unwrap();
     assert_eq!(&bytes[..host.len()], &host[..], "宿主程序原样保留");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let host_mode = fs::metadata(t.path().join("viewer.exe")).unwrap().permissions().mode();
+        assert_eq!(fs::metadata(&out).unwrap().permissions().mode(), host_mode, "沿用宿主权限");
+    }
     let probe = Package::probe(&out).unwrap();
     assert_eq!(probe.base, host.len() as u64);
     let p = Package::open(&out, None).unwrap();
