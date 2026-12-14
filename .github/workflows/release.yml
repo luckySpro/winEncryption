@@ -131,20 +131,24 @@ jobs:
           UPD=""
           if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then UPD="--config src-tauri/tauri.updater.conf.json"
           else echo "::warning::未配置 TAURI_SIGNING_PRIVATE_KEY：本次安装包不带升级包与 policy.json"; fi
+          B=target/release/bundle; [ "$RUNNER_OS" = "macOS" ] && B=target/universal-apple-darwin/release/bundle
           (cd apps/sealbox && pnpm tauri build ${{ matrix.args }} $UPD)
+          # 第二个应用打包时会清空 bundle 目录，先把制作端的产物移走
+          mv "$B" bundle-YuntuSealBox
           UPDK=""; [ -n "$UPD" ] && UPDK="--config src-tauri/tauri.updater.conf.json"
           (cd apps/keygen && ../sealbox/node_modules/.bin/tauri build ${{ matrix.args }} $UPDK)
+          mv "$B" bundle-YuntuSealBox-Keygen
       - name: 统一命名
         shell: bash
         run: |
           mkdir -p dist
-          B=target/release/bundle; [ "$RUNNER_OS" = "macOS" ] && B=target/universal-apple-darwin/release/bundle
           take() { # take <源文件> <新文件名>：连同 .sig 一起复制
             [ -n "$1" ] && [ -f "$1" ] || { echo "::error::缺少安装包：$2"; ls -R "$B" | head -50; exit 1; }
             cp "$1" "dist/$2"; [ -f "$1.sig" ] && cp "$1.sig" "dist/$2.sig"; true; }
           # 文件名含中文和空格：用 glob 取第一个匹配，避免 ls | head 在 pipefail 下中断
           first() { [ -e "$1" ] && printf '%s' "$1"; true; }
           for N in YuntuSealBox YuntuSealBox-Keygen; do
+            B="bundle-$N"
             P="云图SealBox_"; [ "$N" = "YuntuSealBox-Keygen" ] && P="云图SealBox 授权工具_"
             case "$RUNNER_OS" in
               Windows)
