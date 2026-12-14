@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>云图SealBox 效果图</title>
+<style>
+:root {
+  --bg:#F8F4ED; --surface:#FFFEF8; --inset:#F5F0E6;            /* 汉白玉 象牙白 米白 */
+  --line:#DAD4CB; --line-strong:#BBB5AC;                        /* 浅灰 铅灰 */
+  --text:#1D1B1C; --text-2:#3B3A3E; --text-3:#424B50;           /* 墨色 松烟墨 鸦青 */
+  --accent:#2E5D4A; --accent-soft:#EEF7F2; --on-accent:#FFFEF8; /* 苍筤 月白 象牙白 */
+  --ok:#2E5D4A; --ok-bg:#EEF7F2; --warn:#806332; --warn-bg:#F9F4DC;
+  --danger:#9E2F2F; --danger-bg:#F2CAC9; --info:#2A3C5C; --info-bg:#E6F2FF;
+  --wm: rgba(29,27,28,.07);
+}
+:root[data-theme="dark"] {
+  --bg:#1A1A1A; --surface:#2E2E2E; --inset:#3B3A3E;
+  --line:#867E76; --line-strong:#A49C93;
+  --text:#F8F4ED; --text-2:#E4DFD7; --text-3:#BBB5AC;
+  --accent:#7BC092; --accent-soft:#1A3B2E; --on-accent:#1A1A1A;
+  --ok:#7BC092; --ok-bg:#1A3B2E; --warn:#F8C471; --warn-bg:#4D4030;
+  --danger:#F2B9B2; --danger-bg:#481E1C; --info:#C3D7DF; --info-bg:#1A3A5F;
+  --wm: rgba(248,244,237,.07);
+}
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; }
+body { background:var(--bg); color:var(--text); font:14px/1.6 "Noto Sans SC","PingFang SC","Microsoft YaHei","WenQuanYi Zen Hei",system-ui,sans-serif; }
+h1,h2,h3,.serif { font-family:"Noto Serif SC","Songti SC","WenQuanYi Zen Hei",serif; font-weight:700; margin:0; }
+.app { display:grid; grid-template-rows:48px 1fr; height:100vh; }
+.top { display:flex; align-items:center; gap:12px; padding:0 16px; background:var(--surface); border-bottom:1px solid var(--line); min-width:0; }
+.brand { display:flex; align-items:center; gap:8px; font-weight:700; white-space:nowrap; }
+.logo { width:24px; height:24px; border-radius:6px; background:var(--accent); color:var(--on-accent); display:grid; place-items:center; font-size:13px; }
+.top .sp { flex:1; }
+.pill { display:inline-flex; align-items:center; gap:6px; padding:2px 10px; border-radius:999px; font-size:12px; background:var(--inset); color:var(--text-2); white-space:nowrap; }
+.pill.ok { background:var(--ok-bg); color:var(--ok); } .pill.warn { background:var(--warn-bg); color:var(--warn); } .pill.info{background:var(--info-bg);color:var(--info);}
+.btn { border:1px solid var(--line-strong); background:var(--surface); color:var(--text); padding:7px 14px; border-radius:8px; font:inherit; cursor:pointer; white-space:nowrap; }
+.btn.primary { background:var(--accent); color:var(--on-accent); border-color:var(--accent); font-weight:600; }
+.btn.ghost { border-color:transparent; background:transparent; color:var(--text-2); }
+.btn.sm { padding:4px 10px; font-size:13px; }
+.body { display:grid; grid-template-columns:200px minmax(0,1fr); min-height:0; }
+.nav { background:var(--inset); border-right:1px solid var(--line); padding:12px 8px; display:flex; flex-direction:column; gap:2px; }
+.nav a { padding:8px 12px; border-radius:8px; color:var(--text-2); text-decoration:none; display:flex; gap:10px; align-items:center; }
+.nav a.on { background:var(--accent-soft); color:var(--accent); font-weight:600; }
+.nav .foot { margin-top:auto; font-size:12px; color:var(--text-3); padding:8px 12px; }
+.main { padding:24px; overflow:auto; min-width:0; }
+.drop { border:2px dashed var(--line-strong); border-radius:16px; background:var(--surface); min-height:360px; display:grid; place-items:center; text-align:center; padding:32px; }
+.drop .big { font-size:48px; line-height:1; color:var(--accent); }
+.drop h2 { font-size:22px; margin:16px 0 6px; }
+.muted { color:var(--text-3); }
+.row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+.cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:20px; }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:16px; min-width:0; }
+.card h3 { font-size:15px; margin-bottom:4px; }
+.split { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:16px; }
+.tree { font-size:13px; }
+.tree .it { display:grid; grid-template-columns:20px minmax(0,1fr) auto auto; gap:8px; align-items:center; padding:5px 8px; border-radius:6px; }
+.tree .it span.n { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tree .it:hover { background:var(--inset); }
+.tree .it.sel { background:var(--accent-soft); color:var(--accent); font-weight:600; }
+.tree .it.off { color:var(--text-3); text-decoration:line-through; }
+.tree .sz { color:var(--text-3); font-variant-numeric:tabular-nums; }
+.tag { font-size:11px; padding:0 6px; border-radius:4px; background:var(--warn-bg); color:var(--warn); }
+.tag.lock { background:var(--info-bg); color:var(--info); }
+.form { display:grid; gap:12px; }
+.f label { display:block; font-size:13px; color:var(--text-2); margin-bottom:4px; font-weight:600; }
+.input { width:100%; border:1px solid var(--line-strong); background:var(--surface); color:var(--text); border-radius:8px; padding:8px 10px; font:inherit; }
+.input.code { font-family:ui-monospace,"SF Mono",Consolas,monospace; font-size:13px; letter-spacing:.5px; background:var(--inset); }
+.seg { display:inline-flex; border:1px solid var(--line-strong); border-radius:8px; overflow:hidden; }
+.seg span { padding:6px 12px; font-size:13px; } .seg span.on { background:var(--accent); color:var(--on-accent); }
+.toggle { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.sw { width:36px; height:20px; border-radius:999px; background:var(--line-strong); position:relative; flex:none; }
+.sw::after { content:""; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:var(--surface); }
+.sw.on { background:var(--accent); } .sw.on::after { left:18px; }
+.prog { height:8px; background:var(--inset); border-radius:999px; overflow:hidden; } .prog i { display:block; height:100%; background:var(--accent); }
+.steps { display:flex; gap:16px; font-size:12px; color:var(--text-3); flex-wrap:wrap; } .steps b { color:var(--ok); font-weight:600; }
+.note { border-radius:10px; padding:10px 12px; font-size:13px; display:flex; gap:8px; }
+.note.warn { background:var(--warn-bg); color:var(--warn); } .note.info{ background:var(--info-bg); color:var(--info);} .note.ok{background:var(--ok-bg);color:var(--ok);}
+/* viewer */
+.vbody { display:grid; grid-template-columns:260px minmax(0,1fr) 240px; min-height:0; }
+.side { background:var(--inset); border-right:1px solid var(--line); padding:12px; overflow:auto; min-width:0; }
+.side.r { border-right:0; border-left:1px solid var(--line); }
+.stage { position:relative; overflow:hidden; background:var(--bg); display:flex; flex-direction:column; min-width:0; }
+.tb { display:flex; align-items:center; gap:8px; padding:8px 16px; border-bottom:1px solid var(--line); background:var(--surface); font-size:13px; min-width:0; }
+.tb .t { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.page { margin:24px auto; width:min(560px,90%); background:#FFFEF8; color:#1D1B1C; box-shadow:0 2px 12px rgba(0,0,0,.12); padding:40px 48px; border-radius:4px; min-height:640px; }
+.page h1 { font-size:22px; text-align:center; margin-bottom:6px; }
+.page .sub { text-align:center; color:#424B50; font-size:12px; margin-bottom:20px; }
+.page h2 { font-size:15px; margin:16px 0 6px; }
+.page p { margin:0 0 8px; font-size:13px; color:#3B3A3E; }
+.page table { width:100%; border-collapse:collapse; font-size:12px; margin:8px 0; }
+.page td,.page th { border:1px solid #DAD4CB; padding:4px 6px; text-align:left; }
+.page th { background:#F5F0E6; }
+.wm { position:absolute; inset:48px 0 0 0; pointer-events:none; overflow:hidden; }
+.wm div { position:absolute; inset:-50%; display:grid; grid-template-columns:repeat(6,260px); grid-auto-rows:140px; transform:rotate(-24deg); }
+.wm span { color:var(--wm); font-size:14px; white-space:nowrap; font-weight:600; }
+.kv { display:grid; grid-template-columns:72px minmax(0,1fr); gap:6px 8px; font-size:13px; }
+.kv dt { color:var(--text-3); } .kv dd { margin:0; overflow-wrap:anywhere; }
+.sect { font-size:12px; color:var(--text-3); font-weight:600; margin:16px 0 8px; letter-spacing:.5px; }
+.modal-bg { position:fixed; inset:0; background:rgba(26,26,26,.45); display:grid; place-items:center; padding:16px; }
+.modal { width:min(560px,100%); background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:24px; box-shadow:0 16px 48px rgba(0,0,0,.25); }
+.modal h2 { font-size:20px; margin-bottom:4px; }
+.num { display:flex; gap:12px; margin-top:16px; }
+.num .c { width:24px; height:24px; flex:none; border-radius:50%; background:var(--accent); color:var(--on-accent); font-size:12px; display:grid; place-items:center; font-weight:700; }
+.num .c.dim { background:var(--line-strong); }
+.log { width:100%; border-collapse:collapse; font-size:13px; }
+.log th,.log td { text-align:left; padding:8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+.log th { color:var(--text-3); font-weight:600; font-size:12px; }
+.code-box { font-family:ui-monospace,Consolas,monospace; font-size:13px; background:var(--inset); border:1px solid var(--line); border-radius:8px; padding:10px 12px; overflow-wrap:anywhere; line-height:1.7; }
+/* narrow */
+@media (max-width:760px) {
+  .body { grid-template-columns:minmax(0,1fr); } .nav { display:none; }
+  .split,.cards { grid-template-columns:minmax(0,1fr); }
+  .vbody { grid-template-columns:minmax(0,1fr); } .vbody .side { display:none; }
+  .main { padding:16px; } .hide-n { display:none; }
+  .page { padding:24px; }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const q = new URLSearchParams(location.search);
+document.documentElement.dataset.theme = q.get('theme') || 'light';
+const screen = q.get('screen') || 'maker-drop';
+const header = (right) => `<header class="top"><div class="brand"><div class="logo">云</div>云图SealBox</div>${right||''}</header>`;
+const nav = (on) => `<nav class="nav">
+  <a class="${on==='make'?'on':''}">◧ 制作交付包</a><a class="${on==='open'?'on':''}">▤ 打开交付包</a>
+  <a class="${on==='hist'?'on':''}">◷ 历史记录</a><a>⚙ 设置</a>
+  <div class="foot">v1.0.0 · M&amp;J Group</div></nav>`;
+const T = {
+  'maker-drop': () => `<div class="app">${header('<span class="sp"></span><span class="pill">制作模式</span>')}
+  <div class="body">${nav('make')}<main class="main">
+    <h1 style="font-size:24px">制作交付包</h1>
+    <p class="muted" style="margin:4px 0 20px">把整个交付目录拖进来，生成一个只读、带水印、需要授权才能导出的可执行文件。</p>
+    <div class="drop"><div><div class="big">⇩</div><h2>把交付目录拖到这里</h2>
+      <p class="muted">也可以拖入多个文件，或者 <a style="color:var(--accent);font-weight:600">选择文件夹…</a></p>
+      <div class="row" style="justify-content:center;margin-top:12px"><span class="pill">PDF</span><span class="pill">Word</span><span class="pill">Excel</span><span class="pill">PPT</span><span class="pill">图片</span><span class="pill">音视频</span><span class="pill">代码</span></div></div></div>
+    <div class="cards">
+      <div class="card"><h3>只读查看</h3><div class="muted">接收方双击就能浏览全部目录和文件，不需要授权码。</div></div>
+      <div class="card"><h3>全程水印</h3><div class="muted">每一页都叠加接收方名称、设备码和打开时间。</div></div>
+      <div class="card"><h3>导出需授权</h3><div class="muted">完整导出必须取得针对这台设备签发的授权码。</div></div>
+    </div></main></div></div>`,
+
+  'maker-config': () => `<div class="app">${header('<span class="sp"></span><span class="pill">制作模式</span>')}
+  <div class="body">${nav('make')}<main class="main">
+    <div class="row" style="justify-content:space-between;margin-bottom:16px"><div><h1 style="font-size:22px">二期交付-华东项目</h1>
+      <div class="muted">D:\\交付\\二期交付-华东项目 · 486 个文件 · 1.82 GB</div></div>
+      <div class="row"><button class="btn">重新选择</button><button class="btn primary">生成交付包</button></div></div>
+    <div class="split">
+      <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>内容</h3><input class="input" style="width:180px;padding:4px 10px" placeholder="搜索文件"></div>
+        <div class="tree">
+          <div class="it"><span>▾</span><span class="n">📁 01-设计文档</span><span></span><span class="sz">212 MB</span></div>
+          <div class="it" style="padding-left:28px"><span>📄</span><span class="n">总体设计说明书 v3.2.pdf</span><span></span><span class="sz">18.4 MB</span></div>
+          <div class="it" style="padding-left:28px"><span>📝</span><span class="n">接口规范.docx</span><span></span><span class="sz">2.1 MB</span></div>
+          <div class="it" style="padding-left:28px"><span>📊</span><span class="n">工程量清单.xlsx</span><span></span><span class="sz">860 KB</span></div>
+          <div class="it" style="padding-left:28px"><span>📐</span><span class="n">管网总图.dwg</span><span class="tag lock">仅导出</span><span class="sz">96 MB</span></div>
+          <div class="it"><span>▸</span><span class="n">📁 02-源代码</span><span></span><span class="sz">1.21 GB</span></div>
+          <div class="it"><span>▸</span><span class="n">📁 03-汇报材料</span><span></span><span class="sz">384 MB</span></div>
+          <div class="it off"><span>▸</span><span class="n">📁 .git</span><span class="tag">已排除</span><span class="sz">—</span></div>
+          <div class="it off"><span>▸</span><span class="n">📁 node_modules</span><span class="tag">已排除</span><span class="sz">—</span></div>
+        </div>
+        <div class="note info" style="margin-top:12px">ⓘ 23 个文件无法在应用内预览（如 dwg、psd、zip），它们只能在授权导出后使用。</div>
+      </div>
+      <div class="card form"><h3>设置</h3>
+        <div class="f"><label>接收方</label><input class="input" value="华东设计院 · 王工"></div>
+        <div class="f"><label>水印文字</label><input class="input" value="{接收方} · {设备码} · {打开时间}"></div>
+        <div class="f"><label>目标平台</label><div class="seg"><span class="on">Windows</span><span>macOS</span><span>两者</span></div></div>
+        <div class="toggle"><div><b>查看密码</b><div class="muted" style="font-size:12px">打开交付包前需输入密码</div></div><div class="sw"></div></div>
+        <div class="toggle"><div><b>查看有效期</b><div class="muted" style="font-size:12px">到期后无法打开</div></div><div class="sw"></div></div>
+        <div class="toggle"><div><b>阻止截屏</b><div class="muted" style="font-size:12px">Windows 有效；macOS 部分有效</div></div><div class="sw on"></div></div>
+        <div class="note warn">⚠ 未配置代码签名。接收方首次打开需点「更多信息 → 仍要运行」。</div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px"><div class="row" style="justify-content:space-between"><b>正在生成 · Windows</b><span class="muted">1.12 GB / 1.82 GB · 剩余约 40 秒</span></div>
+      <div class="prog" style="margin:10px 0"><i style="width:62%"></i></div>
+      <div class="row" style="justify-content:space-between"><div class="steps"><span><b>✓</b> 扫描</span><span><b>✓</b> 清单</span><span>● 压缩加密</span><span>○ 拼装</span></div><button class="btn sm">取消</button></div></div>
+  </main></div></div>`,
+
+  'viewer': (modal) => `<div class="app">${header(`<span class="pill hide-n">二期交付-华东项目</span><span class="sp"></span><span class="pill ok hide-n">✓ 完整性已校验</span><span class="pill info">只读</span><button class="btn sm">申请完整导出</button>`)}
+  <div class="vbody">
+    <aside class="side"><input class="input" style="padding:5px 10px;margin-bottom:8px" placeholder="搜索 486 个文件">
+      <div class="tree">
+        <div class="it"><span>▾</span><span class="n">📁 01-设计文档</span><span></span><span></span></div>
+        <div class="it sel" style="padding-left:24px"><span>📄</span><span class="n">总体设计说明书 v3.2.pdf</span><span></span><span></span></div>
+        <div class="it" style="padding-left:24px"><span>📝</span><span class="n">接口规范.docx</span><span></span><span></span></div>
+        <div class="it" style="padding-left:24px"><span>📊</span><span class="n">工程量清单.xlsx</span><span></span><span></span></div>
+        <div class="it" style="padding-left:24px"><span>🔒</span><span class="n">管网总图.dwg</span><span></span><span></span></div>
+        <div class="it"><span>▸</span><span class="n">📁 02-源代码</span><span></span><span></span></div>
+        <div class="it"><span>▾</span><span class="n">📁 03-汇报材料</span><span></span><span></span></div>
+        <div class="it" style="padding-left:24px"><span>📽</span><span class="n">阶段汇报.pptx</span><span></span><span></span></div>
+        <div class="it" style="padding-left:24px"><span>🎬</span><span class="n">现场演示.mp4</span><span></span><span></span></div>
+      </div></aside>
+    <section class="stage">
+      <div class="tb"><span class="t">总体设计说明书 v3.2.pdf</span><span class="sp" style="flex:1"></span><span class="muted">第 3 / 48 页</span><button class="btn sm ghost">−</button><span>100%</span><button class="btn sm ghost">＋</button></div>
+      <div style="overflow:auto;flex:1"><div class="page"><h1>总体设计说明书</h1><div class="sub">华东片区二期 · 第 3 章 · 系统架构</div>
+        <h2>3.1 总体架构</h2><p>系统采用分层架构，由数据采集层、平台服务层和业务应用层组成。各层之间通过标准接口通信，便于独立部署与扩展。</p>
+        <p>平台服务层提供统一的身份认证、数据治理与消息总线能力，支撑上层多个业务应用。</p>
+        <h2>3.2 部署规模</h2>
+        <table><tr><th>节点</th><th>数量</th><th>配置</th></tr><tr><td>应用服务器</td><td>6</td><td>16C / 64G</td></tr><tr><td>数据库</td><td>3</td><td>32C / 256G</td></tr><tr><td>采集网关</td><td>24</td><td>4C / 8G</td></tr></table>
+        <h2>3.3 接口约定</h2><p>所有对外接口使用 HTTPS，请求与响应统一采用 JSON 编码，时间字段使用 ISO 8601 格式。</p></div></div>
+      <div class="wm"><div>${Array.from({length:60},()=>'<span>华东设计院 · 王工 · 7F3A-K2 · 2026-12-14 17:20</span>').join('')}</div></div>
+    </section>
+    <aside class="side r"><div class="sect">文件信息</div>
+      <dl class="kv"><dt>类型</dt><dd>PDF 文档</dd><dt>大小</dt><dd>18.4 MB</dd><dt>修改</dt><dd>2026-12-10 14:32</dd><dt>位置</dt><dd>01-设计文档</dd></dl>
+      <div class="sect">交付包</div>
+      <dl class="kv"><dt>交付方</dt><dd>云图科技</dd><dt>接收方</dt><dd>华东设计院 · 王工</dd><dt>内容</dt><dd>486 个文件 · 1.82 GB</dd><dt>本机</dt><dd>7F3A-K2</dd></dl>
+      <div class="note info" style="margin-top:16px">ⓘ 本交付包只读。如需完整导出，请点击「申请完整导出」并联系交付方。</div>
+    </aside>
+  </div></div>${modal||''}`,
+
+  'export': () => T.viewer(`<div class="modal-bg"><div class="modal"><h2>申请完整导出</h2>
+    <p class="muted" style="margin:0">完整导出需要交付方针对这台电脑签发的授权码。</p>
+    <div class="num"><div class="c">1</div><div style="flex:1;min-width:0"><b>把申请码发给交付方</b>
+      <div class="code-box" style="margin-top:6px">SBX1-7F3A-K2QM-9WXD-H4TZ-PL8C-JN2R-VE6Y-B3KA-Q7MF-0TUS</div>
+      <div class="row" style="margin-top:8px"><button class="btn sm">复制申请码</button><button class="btn sm ghost">显示二维码</button></div></div></div>
+    <div class="num"><div class="c">2</div><div style="flex:1;min-width:0"><b>粘贴交付方回复的授权码</b>
+      <textarea class="input code" rows="3" style="margin-top:6px;resize:none" placeholder="SBL1-…"></textarea></div></div>
+    <div class="num"><div class="c dim">3</div><div style="flex:1"><b>选择导出位置</b><div class="muted">验证通过后，按原目录结构导出全部 486 个文件并逐个校验。</div></div></div>
+    <div class="row" style="justify-content:flex-end;margin-top:20px"><button class="btn">取消</button><button class="btn primary">验证授权码</button></div>
+  </div></div>`),
+
+  'keygen': () => `<div class="app">${header('<span class="sp"></span><span class="pill warn">签发密钥已解锁 · 15 分钟后自动锁定</span>')}
+  <div class="body"><nav class="nav"><a class="on">✎ 签发授权</a><a>☰ 签发记录</a><a>🔑 密钥与备份</a><div class="foot">云图SealBox 授权工具</div></nav>
+  <main class="main"><h1 style="font-size:22px;margin-bottom:16px">签发导出授权</h1>
+    <div class="split">
+      <div class="card form"><div class="f"><label>接收方的申请码</label><textarea class="input code" rows="3" style="resize:none">SBX1-7F3A-K2QM-9WXD-H4TZ-PL8C-JN2R-VE6Y-B3KA-Q7MF-0TUS</textarea></div>
+        <div class="note ok">✓ 申请码有效：交付包「二期交付-华东项目」· 接收方 华东设计院 · 王工 · 设备 7F3A-K2</div>
+        <div class="f"><label>有效期</label><div class="seg"><span>1 天</span><span class="on">7 天</span><span>30 天</span><span>永久</span></div></div>
+        <div class="f"><label>导出范围</label><div class="seg"><span class="on">全部文件</span><span>指定目录…</span></div></div>
+        <div class="f"><label>备注</label><input class="input" value="二期验收后正式移交"></div>
+        <div class="row" style="justify-content:flex-end"><button class="btn primary">生成授权码</button></div></div>
+      <div class="card"><h3>授权码</h3><p class="muted" style="margin:0 0 8px">只能在设备 7F3A-K2 上使用，2026-12-21 17:30 过期。</p>
+        <div class="code-box">SBL1-QK3M-8ZPA-T7XV-2NHC-WJ4R-LD9E-YB6S-F0GU-MC5K-XR8P-HA2T-VN7Q-JE3W-PZ4L-6KDB</div>
+        <div class="row" style="margin-top:10px"><button class="btn sm">复制授权码</button><button class="btn sm ghost">显示二维码</button></div>
+        <div class="sect">最近签发</div>
+        <div style="overflow:auto"><table class="log"><tr><th>时间</th><th>交付包</th><th>设备</th><th>有效期</th></tr>
+          <tr><td>12-14 17:30</td><td>二期交付-华东项目</td><td>7F3A-K2</td><td>7 天</td></tr>
+          <tr><td>12-09 10:12</td><td>一期补充资料</td><td>C21D-8M</td><td>30 天</td></tr></table></div></div>
+    </div></main></div></div>`,
+};
+document.getElementById('root').innerHTML = T[screen]();
+</script>
+</body>
+</html>
