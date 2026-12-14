@@ -285,30 +285,33 @@ pub fn run() {
             Ok(())
         });
     #[cfg(feature = "maker")]
-    let builder =
-        builder
-            .manage(maker::MakerState::default())
-            .invoke_handler(tauri::generate_handler![
-                app_info,
-                unlock,
-                export::export_request,
-                export::export_unlock,
-                export::export_all,
-                export::export_cancel,
-                export::reveal_dir,
-                maker::open_package,
-                maker::close_package,
-                maker::maker_settings,
-                maker::save_settings,
-                maker::generate_issuer,
-                maker::pick_source,
-                maker::scan,
-                maker::targets,
-                maker::build,
-                maker::cancel_build,
-                maker::history,
-                maker::reveal,
-            ]);
+    let builder = builder
+        .manage(maker::MakerState::default())
+        .plugin(seal_update::app::plugin())
+        .invoke_handler(tauri::generate_handler![
+            seal_update::app::update_check,
+            seal_update::app::update_open_page,
+            maker::update_install,
+            app_info,
+            unlock,
+            export::export_request,
+            export::export_unlock,
+            export::export_all,
+            export::export_cancel,
+            export::reveal_dir,
+            maker::open_package,
+            maker::close_package,
+            maker::maker_settings,
+            maker::save_settings,
+            maker::generate_issuer,
+            maker::pick_source,
+            maker::scan,
+            maker::targets,
+            maker::build,
+            maker::cancel_build,
+            maker::history,
+            maker::reveal,
+        ]);
     #[cfg(not(feature = "maker"))]
     let builder = builder.invoke_handler(tauri::generate_handler![
         app_info,

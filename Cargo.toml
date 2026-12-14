@@ -1,13 +1,13 @@
 [workspace]
 resolver = "2"
-members = ["crates/seal-crypto", "crates/seal-format", "crates/seal-license", "crates/seal-device", "crates/seal-macapp", "crates/seal-cli", "apps/sealbox/src-tauri", "apps/keygen/src-tauri"]
+members = ["crates/seal-crypto", "crates/seal-format", "crates/seal-license", "crates/seal-device", "crates/seal-macapp", "crates/seal-update", "crates/seal-cli", "apps/sealbox/src-tauri", "apps/keygen/src-tauri"]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
 authors = ["M&J Group <473276@qq.com>"]
 license = "UNLICENSED"
-rust-version = "1.82"
+rust-version = "1.90"
 
 [workspace.dependencies]
 chacha20poly1305 = "0.10"
@@ -30,6 +30,7 @@ seal-format = { path = "crates/seal-format" }
 seal-license = { path = "crates/seal-license" }
 seal-device = { path = "crates/seal-device" }
 seal-macapp = { path = "crates/seal-macapp" }
+seal-update = { path = "crates/seal-update" }
 
 [profile.release]
 lto = true

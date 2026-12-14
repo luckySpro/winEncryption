@@ -66,6 +66,9 @@ async function shots(browser) {
     ['maker-progress', '?mode=maker&stage=progress', 1360, 860, null],
     ['maker-history', '?mode=maker&tab=history', 1360, 860, null],
     ['maker-settings', '?mode=maker&tab=settings', 1360, 860, null],
+    ['update-required', '?mode=maker&update=required', 1360, 860, null],
+    ['update-optional', '?mode=maker&update=optional', 1360, 860, null],
+    ['update-required-en', '?mode=issuer&update=required&lang=en', 1360, 860, null],
     ['i18n-en-maker', '?mode=maker&stage=config&lang=en', 1360, 860, null],
     ['i18n-ja-export', '?mode=viewer&export=1&lang=ja', 1360, 860, null],
     ['i18n-tw-keygen', '?mode=issuer&filled=1&lang=zh-TW', 1360, 860, null],
@@ -82,7 +85,7 @@ async function shots(browser) {
         await p.getByText('03-汇报材料').first().click().catch(() => {})
         await p.getByText(click, { exact: true }).first().click()
         await p.waitForTimeout(1200)
-      } else await p.waitForTimeout(1500)
+      } else await p.waitForTimeout(qs.includes('update=') ? 4200 : 1500)
       overflow.push(...(await p.evaluate((n) => [...document.querySelectorAll('body *')]
         .filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'visible')
         .map((e) => `${n}: <${e.tagName.toLowerCase()} class="${e.className}">`), name)))

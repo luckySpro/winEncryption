@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UpdateStatus from '../UpdateStatus.vue'
 import LangSwitch from '../LangSwitch.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { api, inTauri, type AppInfo, type Issued, type IssuedItem, type IssuerStatus, type RequestInfo } from '../../lib/api'
@@ -222,11 +223,15 @@ const DAYS = [
               <div class="row"><button class="btn sm" @click="run(async () => { const p = await api.issuer.backup(); msg = p ? t('已备份到 ') + p : '' })">{{ t('备份授权密钥…') }}</button><span v-if="msg" class="muted small">{{ msg }}</span></div>
               <p class="muted small">{{ t('创建于 {time}', { time: fmtTime(st.created) }) }}</p>
             </section>
+            <section class="card form">
+              <h3>{{ t('版本与更新') }}</h3>
+              <UpdateStatus />
+            </section>
           </div>
         </template>
       </main>
     </div>
-  </div>
+</div>
 </template>
 
 <style scoped>

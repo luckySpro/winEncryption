@@ -1,0 +1,22 @@
+[package]
+name = "seal-update"
+description = "云图SealBox：升级策略（签名验证、版本比较、缓存合并），与界面无关"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[features]
+# 应用端：检查、下载安装、打开下载页（Tauri 命令）。
+app = ["dep:tauri", "dep:tauri-plugin-updater", "dep:reqwest"]
+
+[dependencies]
+tauri = { version = "2", optional = true }
+tauri-plugin-updater = { version = "2", optional = true }
+reqwest = { version = "0.13", optional = true, default-features = false, features = ["rustls"] }
+base64 = "0.22"
+minisign-verify = "0.2"
+semver = "1"
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

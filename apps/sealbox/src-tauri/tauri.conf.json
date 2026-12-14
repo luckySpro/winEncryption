@@ -30,12 +30,39 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "dmg", "app"],
+    "targets": [
+      "nsis",
+      "dmg",
+      "app"
+    ],
     "publisher": "M&J Group",
     "copyright": "© M&J Group",
     "category": "Productivity",
     "shortDescription": "加密交付包的制作与查看",
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
-    "windows": { "nsis": { "languages": ["SimpChinese", "TradChinese", "English", "Japanese"] } }
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "languages": [
+          "SimpChinese",
+          "TradChinese",
+          "English",
+          "Japanese"
+        ]
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQwQkE3MjA4Q0ZCQUVBRDAKUldUUTZyclBDSEs2UU10NEJhZG5rVE4rNXFGMjdGWDY2TW5YUlFwMGhHbmgxZEVTVVFKay9MRnAK",
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

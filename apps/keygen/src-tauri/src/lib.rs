@@ -404,7 +404,11 @@ async fn backup(app: AppHandle) -> Result<Option<String>, String> {
 pub fn run() {
     tauri::Builder::default()
         .manage(Keygen::default())
+        .plugin(seal_update::app::plugin())
         .invoke_handler(tauri::generate_handler![
+            seal_update::app::update_check,
+            seal_update::app::update_open_page,
+            update_install,
             app_info,
             status,
             setup,
@@ -418,6 +422,15 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("启动授权工具失败");
+}
+
+/// 下载并安装授权工具的新版本后重启。
+#[tauri::command]
+async fn update_install(
+    app: tauri::AppHandle,
+    on_progress: tauri::ipc::Channel<seal_update::app::InstallProgress>,
+) -> Result<(), String> {
+    seal_update::app::install(app, &seal_update::app::KEYGEN, on_progress).await
 }
 
 #[cfg(test)]

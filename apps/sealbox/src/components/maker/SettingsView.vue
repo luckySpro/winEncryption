@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UpdateStatus from '../UpdateStatus.vue'
 import { onMounted, ref } from 'vue'
 import { api, type Settings } from '../../lib/api'
 import { t, tErr } from '../../lib/i18n'
@@ -62,6 +63,10 @@ async function generate() {
       <p class="muted small">{{ t('按名称匹配，不区分大小写，每行一个。') }}</p>
       <textarea v-model="excludes" class="input code" rows="6" spellcheck="false" />
       <div><button class="btn sm ghost" @click="excludes = DEFAULT_EXCLUDES.join('\n')">{{ t('恢复默认') }}</button></div>
+    </section>
+    <section class="card form">
+      <h3>{{ t('版本与更新') }}</h3>
+      <UpdateStatus />
     </section>
     <div class="row">
       <button class="btn primary" @click="save">{{ t('保存设置') }}</button>

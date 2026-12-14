@@ -5,6 +5,7 @@ import ViewerShell from './components/ViewerShell.vue'
 import Maker from './components/Maker.vue'
 import IssuerApp from './components/issuer/IssuerApp.vue'
 import PasswordGate from './components/PasswordGate.vue'
+import UpdateDialog from './components/UpdateDialog.vue'
 import { t, tErr } from './lib/i18n'
 
 const info = ref<AppInfo | null>(null)
@@ -74,4 +75,6 @@ onMounted(refresh)
     @close="closePackage"
   />
   <Maker v-else :info="info" :error="error" @open-package="openPackage" />
+  <!-- 升级检查只在安装版（制作端、授权工具）；交付出去的「仅查看」程序不检查升级 -->
+  <UpdateDialog v-if="info && (info.mode === 'maker' || info.mode === 'issuer')" />
 </template>

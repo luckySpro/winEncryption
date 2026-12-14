@@ -54,7 +54,7 @@ onUnmounted(() => unlisten?.())
         <SettingsView v-if="tab === 'settings'" />
       </main>
     </div>
-  </div>
+</div>
 </template>
 
 <style scoped>

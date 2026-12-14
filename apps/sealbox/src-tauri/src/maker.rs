@@ -571,3 +571,12 @@ mod tests {
         assert_eq!(super::sanitize_file_name("  ..."), "交付包");
     }
 }
+
+/// 下载并安装新版本后重启（强制升级与可选升级共用）。
+#[tauri::command]
+pub async fn update_install(
+    app: AppHandle,
+    on_progress: Channel<seal_update::app::InstallProgress>,
+) -> Result<(), String> {
+    seal_update::app::install(app, &seal_update::app::MAKER, on_progress).await
+}

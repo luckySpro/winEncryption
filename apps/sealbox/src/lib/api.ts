@@ -25,6 +25,8 @@ export interface LicenseView { issued: number; expires: number }
 export interface ExportProgress { done: number; total: number; current: string }
 export interface ExportResult { dir: string; files: number; bytes: number }
 
+export interface UpdateView { status: 'up_to_date' | 'optional' | 'required' | 'unknown'; current: string; latest: string | null; minimum: string | null; notes: string; fresh: boolean; downloadPage: string }
+export interface InstallProgress { done: number; total: number | null }
 export interface IssuerStatus { configured: boolean; unlocked: boolean; publicKey: string; created: number; lockIn: number }
 export interface RequestInfo { packageId: string; device: string; time: number }
 export interface Issued { license: string; device: string; expires: number }
@@ -79,6 +81,22 @@ export const api = {
     return invoke('export_all', { onProgress: ch })
   },
   exportCancel: (): Promise<void> => (inTauri ? invoke('export_cancel') : Promise.resolve()),
+  updateCheck: (): Promise<UpdateView> => {
+    if (inTauri) return invoke('update_check')
+    const st = (q.get('update') as UpdateView['status']) || 'up_to_date'
+    return Promise.resolve({ status: st, current: '0.1.0', latest: st === 'up_to_date' ? '0.1.0' : '0.2.0', minimum: st === 'required' ? '0.2.0' : '0.1.0', notes: '修复 macOS 交付包在 Apple 芯片上的启动问题；Excel 预览支持冻结窗格。', fresh: true, downloadPage: 'https://github.com/luckySpro/winEncryption/releases/latest' })
+  },
+  async updateInstall(onProgress: (p: InstallProgress) => void): Promise<void> {
+    if (!inTauri) {
+      onProgress({ done: 7_400_000, total: 18_200_000 })
+      return new Promise(() => {})
+    }
+    const { Channel } = await import('@tauri-apps/api/core')
+    const ch = new Channel<InstallProgress>()
+    ch.onmessage = onProgress
+    return invoke('update_install', { onProgress: ch })
+  },
+  updateOpenPage: (): Promise<void> => (inTauri ? invoke('update_open_page') : Promise.resolve()),
   revealDir: (path: string): Promise<void> => (inTauri ? invoke('reveal_dir', { path }) : Promise.resolve()),
   issuer: {
     status: (): Promise<IssuerStatus> => (inTauri ? invoke('status') : Promise.resolve({ configured: q.get('kg') !== 'new', unlocked: !q.get('kg'), publicKey: '3b6a27bcceb6a42d62a3a8d02a6f0d73a27f3c2a1f0e5e3a7f1b2c3d4e5f6a7b', created: 1796000000, lockIn: 900 })),
