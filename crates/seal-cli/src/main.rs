@@ -32,8 +32,11 @@ enum Cmd {
         #[arg(long)]
         issuer_pub: String,
         /// 把数据追加到这个查看器程序末尾
-        #[arg(long)]
+        #[arg(long, conflicts_with = "mac_template")]
         host: Option<PathBuf>,
+        /// 用这个已签名的 macOS 查看器模板（.app 目录）生成 Mac 交付包，输出 zip
+        #[arg(long)]
+        mac_template: Option<PathBuf>,
         #[arg(long)]
         title: Option<String>,
         #[arg(long, default_value = "")]
@@ -154,6 +157,7 @@ fn run(cli: Cli) -> Result<(), String> {
             out,
             issuer_pub,
             host,
+            mac_template,
             title,
             recipient,
             password,
@@ -169,14 +173,18 @@ fn run(cli: Cli) -> Result<(), String> {
             o.password = password;
             o.excludes.extend(exclude);
             let mut last = 0u64;
-            let s = pack(&src, &out, host.as_deref(), &o, &mut |p| {
+            let mut cb = |p: &seal_format::Progress| {
                 if p.stage == Stage::Encrypt && p.done_bytes - last > 64 * 1024 * 1024 {
                     last = p.done_bytes;
                     eprintln!("  {} / {}", human(p.done_bytes), human(p.total_bytes));
                 }
                 true
-            })
-            .map_err(e)?;
+            };
+            let s = match mac_template {
+                Some(t) => seal_macapp::pack_app_zip(&src, &out, &t, &o, &mut cb)
+                    .map_err(|x| x.to_string())?,
+                None => pack(&src, &out, host.as_deref(), &o, &mut cb).map_err(e)?,
+            };
             println!("包 ID      {}", s.package_id);
             println!(
                 "文件       {}（可预览 {}，仅导出 {}），目录 {}",

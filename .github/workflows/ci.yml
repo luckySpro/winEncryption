@@ -64,6 +64,31 @@ jobs:
           cmp demo/文档/图纸.dwg out/文档/图纸.dwg
           if SEALBOX_DEVICE_DIR="$RUNNER_TEMP/other-device" ./target/release/seal$EXT export-licensed "交付包$EXT" -o out2 --license "$LIC"; then echo "其他设备不应能导出"; exit 1; fi
           ls -la "target/release/sealbox$EXT" "交付包$EXT"
+      # macOS：通用二进制（arm64 + x86_64）→ ad-hoc 签名模板 → 生成 .app 交付包 → codesign 严格校验 + 自检
+      - name: macOS 模板 + .app 交付包校验
+        if: runner.os == 'macOS'
+        run: |
+          rustup target add x86_64-apple-darwin aarch64-apple-darwin
+          for T in aarch64-apple-darwin x86_64-apple-darwin; do
+            cargo build --release --locked -p sealbox --no-default-features --features custom-protocol --target $T
+          done
+          lipo -create -output sealbox-universal target/aarch64-apple-darwin/release/sealbox target/x86_64-apple-darwin/release/sealbox
+          lipo -info sealbox-universal
+          mkdir -p templates
+          scripts/make-mac-template.sh sealbox-universal templates/sealbox-viewer-macos.app apps/sealbox/src-tauri/icons/icon.icns
+          ./target/release/seal pack demo -o 交付包-macOS.zip --mac-template templates/sealbox-viewer-macos.app --issuer-pub "$(cat issuer.pub)" --title "演示 & 交付" --recipient CI
+          rm -rf macout && mkdir macout && ditto -x -k 交付包-macOS.zip macout
+          ls -la "macout/演示 & 交付.app/Contents/MacOS"
+          codesign --verify --deep --strict --verbose=2 "macout/演示 & 交付.app"
+          codesign -dv "macout/演示 & 交付.app" 2>&1 | head -8
+          "macout/演示 & 交付.app/Contents/MacOS/sealbox" --sealbox-self-check | tee check-mac.json
+          grep -q '"ok":true' check-mac.json
+          if arch -x86_64 /usr/bin/true 2>/dev/null; then arch -x86_64 "macout/演示 & 交付.app/Contents/MacOS/sealbox" --sealbox-self-check | grep -q '"ok":true'; else echo "无 Rosetta，跳过 x86_64 自检"; fi
+          # 系统自带 unzip 解压后签名同样有效（执行权限保留）
+          rm -rf macout2 && mkdir macout2 && unzip -q 交付包-macOS.zip -d macout2
+          codesign --verify --deep --strict "macout2/演示 & 交付.app"
+          (cd templates && ditto -c -k --keepParent sealbox-viewer-macos.app ../sealbox-viewer-macos.app.zip)
+          ls -la 交付包-macOS.zip sealbox-viewer-macos.app.zip
       - uses: actions/upload-artifact@v4
         with:
           name: sealbox-viewer-demo-${{ runner.os }}
@@ -71,5 +96,6 @@ jobs:
             交付包*
             target/release/sealbox
             target/release/sealbox.exe
+            sealbox-viewer-macos.app.zip
           if-no-files-found: ignore
           retention-days: 7

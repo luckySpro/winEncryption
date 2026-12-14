@@ -57,3 +57,9 @@
 
 ## D12 授权工具与主应用共用一套前端
 - 结论：`apps/keygen` 是独立的 Tauri 应用（独立标识、独立安装包），前端复用 `apps/sealbox/dist`，以 `mode: issuer` 渲染授权界面。私钥用口令（Argon2id）加密存本机，解锁后 15 分钟自动锁定。
+
+## D13 macOS 交付包：已签名模板 + 改写两个签名哈希
+- 结论：Mac 交付包是 `<标题>.app`（打成 zip）。CI 在 macOS 上把「仅查看」通用二进制（arm64 + x86_64）放进模板 `.app`，`Resources/payload.seal` 放空占位文件，用 `codesign -s -` 签名。制作时（Windows/Linux/macOS 均可）换入真实数据、按标题改写 Info.plist、更新 CodeResources 中该文件的哈希，再改写程序签名的特殊槽 1（Info.plist）和槽 3（CodeResources）。查看器在 macOS 上从 `Contents/Resources/payload.seal` 读取数据。
+- 原因：Mach-O 签名覆盖整个程序，不能追加数据；ad-hoc 签名没有证书链，只要哈希一致 `codesign --verify --deep --strict` 即通过，未签名或签名不一致的应用在 Apple 芯片上会被系统判为「已损坏」。程序代码一字不改，所以不需要在制作端重新计算代码页哈希。
+- 放弃：apple-codesign 库（约 400 个依赖、制作端增加 12 MB）；把数据放在 .app 外面（系统的应用转移机制会让程序找不到）。
+- 限制：没有 Developer ID 签名和公证（D5），接收方首次打开需在「系统设置 → 隐私与安全性」中点「仍要打开」。

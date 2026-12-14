@@ -55,7 +55,7 @@ export const api = {
   generateIssuer: (): Promise<Settings | null> => (inTauri ? invoke('generate_issuer') : mock.settings()),
   pickSource: (folder: boolean): Promise<string | null> => (inTauri ? invoke('pick_source', { folder }) : Promise.resolve('D:\\交付\\二期交付-华东项目')),
   scan: (path: string): Promise<ScanView> => (inTauri ? invoke('scan', { path }) : mock.scan(path)),
-  targets: (): Promise<Target[]> => (inTauri ? invoke('targets') : Promise.resolve([{ id: 'windows', label: 'Windows', ext: '.exe', available: true }, { id: 'linux', label: 'Linux', ext: '', available: false }])),
+  targets: (): Promise<Target[]> => (inTauri ? invoke('targets') : Promise.resolve([{ id: 'windows', label: 'Windows', ext: '.exe', available: true }, { id: 'macos', label: 'macOS', ext: '.zip', available: true }, { id: 'linux', label: 'Linux', ext: '', available: false }])),
   async build(req: BuildRequest, onProgress: (p: BuildProgress) => void): Promise<HistoryItem | null> {
     if (!inTauri) return mock.build(req, onProgress)
     const { Channel } = await import('@tauri-apps/api/core')

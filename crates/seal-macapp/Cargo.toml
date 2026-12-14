@@ -1,0 +1,17 @@
+[package]
+name = "seal-macapp"
+description = "云图SealBox：把交付包组装成 macOS .app（补丁 ad-hoc 签名，跨平台可用）"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+seal-format.workspace = true
+thiserror.workspace = true
+sha2.workspace = true
+sha1 = "0.10"
+zip = { version = "2.6", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+tempfile.workspace = true

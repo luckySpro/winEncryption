@@ -274,7 +274,17 @@ const TARGETS: &[(&str, &str, &str, &str)] = &[
         ".exe",
     ),
     ("linux", "Linux", "sealbox-viewer-linux-x64", ""),
+    // macOS：模板是已 ad-hoc 签名的 .app 目录，输出 zip（见 DECISIONS D13）。
+    ("macos", "macOS", "sealbox-viewer-macos.app", ".zip"),
 ];
+
+fn template_ok(id: &str, p: &Path) -> bool {
+    if id == "macos" {
+        p.is_dir() && seal_macapp::check_template(p).is_ok()
+    } else {
+        p.is_file()
+    }
+}
 
 fn template_path(app: &AppHandle, id: &str) -> Option<PathBuf> {
     let (_, _, file, _) = TARGETS.iter().find(|t| t.0 == id)?;
@@ -291,7 +301,11 @@ fn template_path(app: &AppHandle, id: &str) -> Option<PathBuf> {
     {
         dirs.push(d);
     }
-    if let Some(p) = dirs.iter().map(|d| d.join(file)).find(|p| p.is_file()) {
+    if let Some(p) = dirs
+        .iter()
+        .map(|d| d.join(file))
+        .find(|p| template_ok(id, p))
+    {
         return Some(p);
     }
     // 开发环境：同平台直接用 target/release 下的「仅查看」构建。
@@ -429,7 +443,11 @@ async fn build_inner(
 
     let mut dialog = rfd::AsyncFileDialog::new()
         .set_title("保存交付包")
-        .set_file_name(format!("{}{ext}", sanitize_file_name(&title)));
+        .set_file_name(format!(
+            "{}{}{ext}",
+            sanitize_file_name(&title),
+            if req.target == "macos" { "-macOS" } else { "" }
+        ));
     if let Some(d) = &settings.last_output_dir {
         dialog = dialog.set_directory(d);
     }
@@ -456,9 +474,10 @@ async fn build_inner(
     maker.cancel.store(false, Ordering::SeqCst);
     let cancel = maker.cancel.clone();
     let out2 = out.clone();
+    let is_mac = req.target == "macos";
     let summary = tauri::async_runtime::spawn_blocking(move || {
         let mut last = Instant::now() - std::time::Duration::from_secs(1);
-        pack(&src, &out2, Some(&template), &opts, &mut |p| {
+        let mut cb = |p: &seal_format::Progress| {
             if last.elapsed().as_millis() >= 100 || p.stage != Stage::Encrypt {
                 last = Instant::now();
                 let stage = match p.stage {
@@ -474,11 +493,16 @@ async fn build_inner(
                 });
             }
             !cancel.load(Ordering::SeqCst)
-        })
+        };
+        if is_mac {
+            seal_macapp::pack_app_zip(&src, &out2, &template, &opts, &mut cb)
+                .map_err(|e| e.to_string())
+        } else {
+            pack(&src, &out2, Some(&template), &opts, &mut cb).map_err(|e| e.to_string())
+        }
     })
     .await
-    .map_err(|e| e.to_string())?
-    .map_err(|e| e.to_string())?;
+    .map_err(|e| e.to_string())??;
 
     let item = HistoryItem {
         time: std::time::SystemTime::now()

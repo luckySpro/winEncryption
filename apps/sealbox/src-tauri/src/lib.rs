@@ -197,11 +197,24 @@ pub(crate) fn protect_window(app: &tauri::AppHandle, on: bool) {
 #[cfg(feature = "maker")]
 mod maker;
 
+/// 交付包数据的位置：Windows/Linux 追加在程序末尾；macOS 应用放在 `Contents/Resources/payload.seal`。
+fn own_payload() -> Option<(PathBuf, seal_format::Probe)> {
+    let exe = std::env::current_exe().ok()?;
+    if let Ok(p) = Package::probe(&exe) {
+        return Some((exe, p));
+    }
+    if cfg!(target_os = "macos") {
+        let res = exe.parent()?.parent()?.join("Resources/payload.seal");
+        if let Ok(p) = Package::probe(&res) {
+            return Some((res, p));
+        }
+    }
+    None
+}
+
 fn initial_state() -> AppState {
     let device = device_code();
-    let exe = std::env::current_exe().ok();
-    if let Some(probe) = exe.as_deref().and_then(|p| Package::probe(p).ok()) {
-        let path = exe.unwrap();
+    if let Some((path, probe)) = own_payload() {
         return AppState {
             mode: Mode::Viewer,
             source: Mutex::new(Some(Source { path, probe })),
@@ -236,10 +249,13 @@ fn initial_state() -> AppState {
 /// 无界面自检：`sealbox --sealbox-self-check`，供 CI 和安装验证使用。
 /// 检查自身是否带有交付包数据，能否解锁清单并校验所有可预览文件。退出码 0 表示通过。
 fn self_check() -> i32 {
-    let Ok(exe) = std::env::current_exe() else {
+    let path = own_payload()
+        .map(|(p, _)| p)
+        .or_else(|| std::env::current_exe().ok());
+    let Some(path) = path else {
         return 2;
     };
-    let pkg = match Package::open(&exe, None) {
+    let pkg = match Package::open(&path, None) {
         Ok(p) => p,
         Err(e) => {
             println!("{{\"ok\":false,\"error\":{:?}}}", e.to_string());

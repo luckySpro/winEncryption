@@ -8,12 +8,13 @@
 
 | 阶段 | 状态 |
 | --- | --- |
-| M0 计划与效果图 | 完成，效果图待确认 |
+| M0 计划与效果图 | 完成，效果图已确认 |
 | M1 核心库与命令行 | 完成 |
 | M2 查看模式（Tauri 2 + Vue 3） | 完成：目录树、PDF/图片/音视频/代码/Markdown 预览、水印、截屏屏蔽、无界面自检 |
 | M3 制作模式 | 完成：拖入目录、设置、生成进度与取消、历史记录 |
 | M5 导出授权 | 完成：设备指纹/设备密钥、申请码/授权码、授权工具、按目录导出并校验 |
-| M4 macOS 交付包、M6 Office 预览、M7 发布 | 未开始 |
+| M4 macOS 交付包 | 完成：通用二进制 `.app`（ad-hoc 签名，任何系统上都能生成），输出 zip |
+| M6 Office 预览、M7 发布 | 未开始 |
 
 ## 命令行（开发与自动化用）
 
@@ -21,6 +22,7 @@
 cargo build --release -p seal-cli
 seal issuer-init --out issuer.key          # 生成授权工具密钥（测试用），打印公钥
 seal pack ./交付目录 -o 交付包.exe --issuer-pub <公钥> [--host 查看器.exe] [--password 密码]
+seal pack ./交付目录 -o 交付包-macOS.zip --issuer-pub <公钥> --mac-template sealbox-viewer-macos.app   # Mac 交付包
 seal info 交付包.exe                        # 不解锁，查看是否需要密码
 seal ls 交付包.exe                          # 列目录
 seal cat 交付包.exe 文档/说明.md             # 读取可预览文件
@@ -48,6 +50,10 @@ docs/mockups         界面效果图源文件
 | PDF | 图片 |
 | --- | --- |
 | ![PDF](docs/screenshots/app-linux-pdf.png) | ![图片](docs/screenshots/app-linux-image.png) |
+
+| 申请完整导出（已粘贴授权码） |
+| --- |
+| ![导出授权](docs/screenshots/app-linux-export-licensed.png) |
 
 生产构建 + 演示数据（`apps/sealbox/scripts/screenshots.mjs`）：
 
