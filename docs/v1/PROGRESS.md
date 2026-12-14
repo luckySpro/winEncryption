@@ -11,3 +11,4 @@
 | 2026-12-14 10:20 | M3 | 制作模式：设置/授权密钥/扫描预览/平台模板/生成进度与取消/历史；界面按效果图实现 | 真实应用验证制作流程；Windows CI；M4 macOS |
 | 2026-12-14 10:50 | M5 | 设备指纹/设备密钥、申请码/授权码、查看器导出流程、授权工具应用、CLI 授权命令；CLI 端到端验证换设备被拒 | CI 验证；真实应用中验证导出对话框；M4 macOS |
 | 2026-12-14 11:30 | M4 | seal-macapp：.app 组装 + 签名哈希改写（7 项测试）；制作模式与 CLI 支持 macOS 目标；查看器读取 Resources/payload.seal；CI 构建通用二进制模板并 codesign 严格校验；M5 CI 三平台通过，真实应用粘贴授权码验证通过 | 看 macOS CI；M6 Office/TIFF 预览 |
+| 2026-12-14 12:10 | M6 | Word/Excel/PPT/CSV/TIFF 预览（WebKitGTK 真实应用 + CSP 下验证）；有效期防时钟回拨；M4 macOS CI 通过（codesign 严格校验、arm64/x86_64 自检） | M7：四语言、强制升级、安装包与发布 |

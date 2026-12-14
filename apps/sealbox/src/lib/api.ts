@@ -109,8 +109,10 @@ const q = typeof location !== 'undefined' ? new URLSearchParams(location.search)
 const DEMO: [string, number, string?][] = [
   ['01-设计文档', 0],
   ['01-设计文档/总体设计说明书 v3.2.pdf', 18_400_000, 'design.pdf'],
-  ['01-设计文档/接口规范.docx', 2_100_000],
-  ['01-设计文档/工程量清单.xlsx', 860_000],
+  ['01-设计文档/施工说明.docx', 37296, 'sample.docx'],
+  ['01-设计文档/工程量清单.xlsx', 6074, 'sample.xlsx'],
+  ['01-设计文档/设备清单.csv', 160, 'sample.csv'],
+  ['01-设计文档/扫描图纸.tif', 46080, 'sample.tif'],
   ['01-设计文档/管网总图.dwg', 96_000_000],
   ['01-设计文档/部署说明.md', 6_000, 'deploy.md'],
   ['02-源代码', 0],
@@ -119,7 +121,7 @@ const DEMO: [string, number, string?][] = [
   ['02-源代码/gateway/config.json', 900, 'config.json'],
   ['03-汇报材料', 0],
   ['03-汇报材料/现场照片.png', 1_200_000, 'photo.png'],
-  ['03-汇报材料/阶段汇报.pptx', 38_000_000],
+  ['03-汇报材料/交付汇报.pptx', 30511, 'sample.pptx'],
   ['03-汇报材料/现场演示.mp4', 240_000_000],
   ['README.txt', 1_000, 'readme.txt'],
 ]

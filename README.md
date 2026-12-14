@@ -14,7 +14,8 @@
 | M3 制作模式 | 完成：拖入目录、设置、生成进度与取消、历史记录 |
 | M5 导出授权 | 完成：设备指纹/设备密钥、申请码/授权码、授权工具、按目录导出并校验 |
 | M4 macOS 交付包 | 完成：通用二进制 `.app`（ad-hoc 签名，任何系统上都能生成），输出 zip |
-| M6 Office 预览、M7 发布 | 未开始 |
+| M6 Office 预览与加固 | 完成：Word（docx-preview）、Excel（ExcelJS）、PowerPoint（pptx-renderer）、CSV/TSV、多页 TIFF；有效期防时钟回拨 |
+| M7 四语言、强制升级、安装包与发布 | 未开始 |
 
 ## 命令行（开发与自动化用）
 
@@ -51,6 +52,10 @@ docs/mockups         界面效果图源文件
 | --- | --- |
 | ![PDF](docs/screenshots/app-linux-pdf.png) | ![图片](docs/screenshots/app-linux-image.png) |
 
+| Word | PowerPoint |
+| --- | --- |
+| ![Word](docs/screenshots/app-linux-docx.png) | ![PPT](docs/screenshots/app-linux-pptx.png) |
+
 | 申请完整导出（已粘贴授权码） |
 | --- |
 | ![导出授权](docs/screenshots/app-linux-export-licensed.png) |
@@ -61,6 +66,8 @@ docs/mockups         界面效果图源文件
 | --- | --- |
 | ![Markdown](docs/screenshots/viewer-markdown-light.png) | ![代码](docs/screenshots/viewer-code-dark.png) |
 | ![仅导出文件](docs/screenshots/viewer-export-only-light.png) | ![查看密码](docs/screenshots/viewer-password-dark.png) |
+| ![Excel](docs/screenshots/viewer-xlsx-light.png) | ![CSV](docs/screenshots/viewer-csv-dark.png) |
+| ![TIFF](docs/screenshots/viewer-tiff-light.png) | ![Word 深色](docs/screenshots/viewer-docx-dark.png) |
 
 窄窗口：![窄屏](docs/screenshots/viewer-narrow-light.png)
 

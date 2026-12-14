@@ -42,7 +42,6 @@ pub fn fingerprint(package_id: &[u8; 16]) -> Result<[u8; 16], DeviceError> {
     Ok(sha256(&b)[..16].try_into().unwrap())
 }
 
-#[cfg_attr(target_os = "macos", allow(dead_code))]
 fn data_dir() -> Result<PathBuf, DeviceError> {
     if let Some(d) = std::env::var_os("SEALBOX_DEVICE_DIR") {
         return Ok(d.into());
@@ -58,6 +57,37 @@ fn data_dir() -> Result<PathBuf, DeviceError> {
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")));
     base.map(|b| b.join("YuntuSealBox"))
         .ok_or_else(|| err("找不到用户数据目录"))
+}
+
+/// 防止把系统时钟调回去绕过有效期：返回 max(当前时间, 本机记录的该包最近一次使用时间, floor)，
+/// 并把结果记下来。`floor` 一般传交付包的制作时间（时钟不可能早于它）。
+/// 记录文件可以被删除，所以这是增加绕过成本的措施，不是强保证（见 DECISIONS D14）。
+pub fn monotonic_now(package_id: &[u8; 16], floor: i64) -> i64 {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    let Ok(dir) = data_dir().map(|d| d.join("clock")) else {
+        return now.max(floor);
+    };
+    let file = dir.join(hex_id(package_id));
+    let last = std::fs::read_to_string(&file)
+        .ok()
+        .and_then(|s| s.trim().parse::<i64>().ok())
+        .unwrap_or(0);
+    let t = now.max(last).max(floor);
+    if t > last {
+        let _ = std::fs::create_dir_all(&dir).and_then(|_| {
+            let tmp = file.with_extension("tmp");
+            std::fs::write(&tmp, t.to_string())?;
+            std::fs::rename(&tmp, &file)
+        });
+    }
+    t
+}
+
+fn hex_id(id: &[u8; 16]) -> String {
+    id.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// 读取或创建本机设备私钥。
@@ -239,5 +269,15 @@ mod tests {
         let k1 = device_secret().unwrap();
         assert_eq!(k1, device_secret().unwrap(), "设备密钥持久化");
         assert_eq!(device_public().unwrap(), seal_crypto::x25519_public(&k1));
+
+        // 时钟只进不退：记录过的未来时间、制作时间都是下限
+        let id = [7u8; 16];
+        let t0 = monotonic_now(&id, 0);
+        let future = t0 + 86_400 * 30;
+        std::fs::write(d.path().join("clock").join(hex_id(&id)), future.to_string()).unwrap();
+        assert_eq!(monotonic_now(&id, 0), future, "调回时钟后仍按记录的时间");
+        assert_eq!(monotonic_now(&id, future + 5), future + 5, "不早于制作时间");
+        assert_eq!(monotonic_now(&id, 0), future + 5, "新的下限被记住");
+        assert!(monotonic_now(&[8u8; 16], 0) < future, "各包独立");
     }
 }

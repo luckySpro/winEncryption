@@ -9,7 +9,6 @@ mod protocol;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, RwLock};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use seal_format::{EntryKind, KeyClass, Package, Probe};
 use serde::Serialize;
@@ -113,13 +112,6 @@ fn device_code() -> String {
     format!("{}-{}", &s[..4], &s[4..])
 }
 
-fn now() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0)
-}
-
 #[tauri::command]
 fn app_info(state: State<'_, AppState>) -> AppInfo {
     let src = state.source.lock().unwrap_or_else(|p| p.into_inner());
@@ -152,7 +144,7 @@ async fn unlock(
             .map_err(|e| e.to_string())?;
     let m = pkg.manifest();
     if let Some(until) = m.view_until {
-        if now() > until {
+        if seal_device::monotonic_now(&pkg.package_id(), m.created) > until {
             return Err("交付包已超过查看有效期，请联系交付方".into());
         }
     }

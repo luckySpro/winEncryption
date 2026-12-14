@@ -1,6 +1,6 @@
 // 生成演示数据并对生产构建截图（浅色、深色、窄屏），输出到 docs/screenshots。
 // 用法：pnpm build && node scripts/screenshots.mjs（需先 node scripts/screenshots.mjs --demo 生成演示数据再 build）
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
@@ -32,6 +32,8 @@ async function makeDemo(browser) {
   writeFileSync(join(demo, 'deploy.md'), `# 部署说明\n\n本文档说明 **华东二期** 平台在生产环境的部署步骤。\n\n## 1. 环境要求\n\n| 组件 | 版本 | 说明 |\n| --- | --- | --- |\n| 操作系统 | Ubuntu 24.04 | 64 位 |\n| 数据库 | PostgreSQL 17 | 主从 |\n| 网关 | 1.8.2 | 见 \`02-源代码/gateway\` |\n\n## 2. 部署步骤\n\n1. 初始化数据库并导入基础数据；\n2. 修改 \`config.json\` 中的连接地址；\n3. 启动网关服务：\n\n\`\`\`bash\n./gateway --config config.json\n\`\`\`\n\n> 注意：生产环境必须启用 HTTPS，证书由甲方统一签发。\n\n## 3. 验收\n\n- 所有接口返回 200；\n- 采集网关在线率 ≥ 99%。\n`)
   writeFileSync(join(demo, 'main.rs'), `//! 采集网关入口\nuse std::net::SocketAddr;\n\nmod config;\nmod collector;\n\n#[tokio::main]\nasync fn main() -> anyhow::Result<()> {\n    let cfg = config::load("config.json")?;\n    let addr: SocketAddr = cfg.listen.parse()?;\n    tracing::info!(%addr, "网关启动");\n\n    // 每 5 秒采集一次泵站数据\n    let mut ticker = tokio::time::interval(cfg.interval());\n    loop {\n        ticker.tick().await;\n        for station in &cfg.stations {\n            if let Err(e) = collector::poll(station).await {\n                tracing::warn!(station = %station.id, error = %e, "采集失败");\n            }\n        }\n    }\n}\n`)
   writeFileSync(join(demo, 'config.json'), JSON.stringify({ listen: '0.0.0.0:8080', interval_secs: 5, stations: [{ id: 'PS-03', host: '10.2.3.14', port: 502 }, { id: 'PS-07', host: '10.2.3.18', port: 502 }] }, null, 2))
+  // Office/TIFF 样例由 scripts/make-office-samples.py 生成并随仓库提交
+  for (const [f, to] of [['施工说明.docx', 'sample.docx'], ['工程量清单.xlsx', 'sample.xlsx'], ['设备清单.csv', 'sample.csv'], ['扫描图纸.tif', 'sample.tif'], ['交付汇报.pptx', 'sample.pptx']]) copyFileSync(join(here, 'samples', f), join(demo, to))
   writeFileSync(join(demo, 'readme.txt'), '二期交付-华东项目\n交付日期：2026-12-14\n如有疑问请联系项目经理。\n')
 }
 
@@ -45,6 +47,11 @@ async function shots(browser) {
     ['viewer-code', '?mode=viewer', 1360, 860, 'main.rs'],
     ['viewer-image', '?mode=viewer', 1360, 860, '现场照片.png'],
     ['viewer-export-only', '?mode=viewer', 1360, 860, '管网总图.dwg'],
+    ['viewer-docx', '?mode=viewer', 1360, 860, '施工说明.docx'],
+    ['viewer-xlsx', '?mode=viewer', 1360, 860, '工程量清单.xlsx'],
+    ['viewer-csv', '?mode=viewer', 1360, 860, '设备清单.csv'],
+    ['viewer-tiff', '?mode=viewer', 1360, 860, '扫描图纸.tif'],
+    ['viewer-pptx', '?mode=viewer', 1360, 860, '交付汇报.pptx'],
     ['viewer-password', '?mode=viewer&pw=1', 1360, 860, null],
     ['viewer-export-request', '?mode=viewer&export=1', 1360, 860, null],
     ['viewer-export-progress', '?mode=viewer&export=1&licensed=1&exporting=1', 1360, 860, null],

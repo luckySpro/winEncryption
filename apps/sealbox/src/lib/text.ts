@@ -22,3 +22,39 @@ export async function loadText(idx: number, size: number, limit = TEXT_LIMIT): P
   }
   return { text: new TextDecoder(encoding).decode(buf), truncated, encoding }
 }
+
+/** Office/TIFF 等需要整文件解析的格式的大小上限（与 seal:// 协议整文件读取上限一致）。 */
+export const WHOLE_LIMIT = 256 * 1024 * 1024
+
+export async function loadWhole(idx: number, size: number): Promise<ArrayBuffer> {
+  if (size > WHOLE_LIMIT) throw new Error('文件超过 256 MB，无法在应用内预览，请申请完整导出')
+  const res = await fetch(fileUrl(idx))
+  if (!res.ok) throw new Error(`读取失败（${res.status}）`)
+  return res.arrayBuffer()
+}
+
+/** RFC 4180 风格的 CSV/TSV 解析（支持引号、转义引号、字段内换行）。 */
+export function parseDelimited(text: string, sep: string, maxRows = Infinity): { rows: string[][]; truncated: boolean } {
+  const rows: string[][] = []
+  let row: string[] = []
+  let f = ''
+  let q = false
+  let i = text.charCodeAt(0) === 0xfeff ? 1 : 0
+  for (; i < text.length; i++) {
+    const c = text[i]
+    if (q) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { f += '"'; i++ } else q = false
+      } else f += c
+    } else if (c === '"' && f === '') q = true
+    else if (c === sep) { row.push(f); f = '' }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++
+      row.push(f); f = ''
+      rows.push(row); row = []
+      if (rows.length >= maxRows) return { rows, truncated: i < text.length - 1 }
+    } else f += c
+  }
+  if (f !== '' || row.length) { row.push(f); rows.push(row) }
+  return { rows, truncated: false }
+}

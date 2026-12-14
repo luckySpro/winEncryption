@@ -26,6 +26,12 @@ fn now() -> u32 {
         .unwrap_or(0)
 }
 
+/// 判断授权是否过期用的时间：不会因调回系统时钟而倒退（见 DECISIONS D14）。
+fn trusted_now(p: &seal_format::Package) -> u32 {
+    seal_device::monotonic_now(&p.package_id(), p.manifest().created).clamp(0, u32::MAX as i64)
+        as u32
+}
+
 fn pkg(state: &AppState) -> Result<Arc<seal_format::Package>, String> {
     state.package().ok_or_else(|| "交付包尚未打开".to_string())
 }
@@ -79,7 +85,7 @@ pub async fn export_unlock(
         let fp = seal_device::fingerprint(&p.package_id()).map_err(|e| e.to_string())?;
         let secret = seal_device::device_secret().map_err(|e| e.to_string())?;
         let key = lic
-            .accept(&p.package_id(), &fp, &secret, now())
+            .accept(&p.package_id(), &fp, &secret, trusted_now(&p))
             .map_err(|e| e.to_string())?;
         p.set_export_key(key)
             .map_err(|_| "授权码与交付包不匹配（可能使用了错误的授权密钥签发）".to_string())?;
@@ -121,7 +127,7 @@ pub async fn export_all(
     let p = pkg(&state)?;
     let licensed = *export.licensed.lock().unwrap_or_else(|e| e.into_inner());
     match licensed {
-        Some(exp) if exp == 0 || now() <= exp => {}
+        Some(exp) if exp == 0 || trusted_now(&p) <= exp => {}
         Some(_) => return Err("授权码已过期，请重新申请".into()),
         None => return Err("需要先验证授权码".into()),
     }
