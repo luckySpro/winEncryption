@@ -1,15 +1,14 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { api, type AppInfo, type PackageView } from './lib/api'
 import ViewerShell from './components/ViewerShell.vue'
-import MakerHome from './components/MakerHome.vue'
+import Maker from './components/Maker.vue'
 import PasswordGate from './components/PasswordGate.vue'
 
 const info = ref<AppInfo | null>(null)
 const pkg = ref<PackageView | null>(null)
 const error = ref('')
 const busy = ref(false)
-let unlisten: (() => void) | null = null
 
 async function unlock(password?: string) {
   busy.value = true
@@ -44,15 +43,7 @@ async function closePackage() {
   await refresh()
 }
 
-onMounted(async () => {
-  await refresh()
-  if (info.value?.mode === 'maker') {
-    unlisten = await api.onFileDrop((paths) => {
-      if (!pkg.value && paths[0]) openPackage(paths[0])
-    })
-  }
-})
-onUnmounted(() => unlisten?.())
+onMounted(refresh)
 </script>
 
 <template>
@@ -79,5 +70,5 @@ onUnmounted(() => unlisten?.())
     @submit="unlock"
     @close="closePackage"
   />
-  <MakerHome v-else :info="info" :error="error" @open="openPackage()" />
+  <Maker v-else :info="info" :error="error" @open-package="openPackage" />
 </template>

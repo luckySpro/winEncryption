@@ -47,6 +47,10 @@ async function shots(browser) {
     ['viewer-export-only', '?mode=viewer', 1360, 860, '管网总图.dwg'],
     ['viewer-password', '?mode=viewer&pw=1', 1360, 860, null],
     ['maker-home', '?mode=maker', 1360, 860, null],
+    ['maker-config', '?mode=maker&stage=config', 1360, 860, null],
+    ['maker-progress', '?mode=maker&stage=progress', 1360, 860, null],
+    ['maker-history', '?mode=maker&tab=history', 1360, 860, null],
+    ['maker-settings', '?mode=maker&tab=settings', 1360, 860, null],
   ]
   const overflow = []
   for (const th of ['light', 'dark']) {
@@ -68,9 +72,9 @@ async function shots(browser) {
       await p.close()
     }
   }
-  for (const [name, w] of [['viewer-narrow', 420], ['maker-narrow', 420]]) {
+  for (const [name, w, qs] of [['viewer-narrow', 420, 'mode=viewer'], ['maker-narrow', 420, 'mode=maker&stage=config']]) {
     const p = await browser.newPage({ viewport: { width: w, height: 860 }, deviceScaleFactor: 2 })
-    await p.goto(`http://localhost:4173/?mode=${name.startsWith('viewer') ? 'viewer' : 'maker'}&theme=light`)
+    await p.goto(`http://localhost:4173/?${qs}&theme=light`)
     await p.waitForTimeout(2000)
     await p.screenshot({ path: join(out, `${name}-light.png`) })
     await p.close()

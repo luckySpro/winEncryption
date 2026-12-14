@@ -25,15 +25,15 @@ pub enum Mode {
     Broken,
 }
 
-struct Source {
-    path: PathBuf,
-    probe: Probe,
+pub(crate) struct Source {
+    pub(crate) path: PathBuf,
+    pub(crate) probe: Probe,
 }
 
 pub struct AppState {
     mode: Mode,
-    source: Mutex<Option<Source>>,
-    package: RwLock<Option<Arc<Package>>>,
+    pub(crate) source: Mutex<Option<Source>>,
+    pub(crate) package: RwLock<Option<Arc<Package>>>,
     device: String,
 }
 
@@ -48,7 +48,7 @@ impl AppState {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct SourceView {
+pub(crate) struct SourceView {
     path: String,
     package_id: String,
     needs_password: bool,
@@ -88,7 +88,7 @@ struct PackageView {
     entries: Vec<EntryView>,
 }
 
-fn source_view(s: &Source) -> SourceView {
+pub(crate) fn source_view(s: &Source) -> SourceView {
     SourceView {
         path: s.path.display().to_string(),
         package_id: s.probe.package_id.clone(),
@@ -179,59 +179,14 @@ async fn unlock(
 }
 
 /// 查看包内容时阻止截屏与录屏（Windows 10 2004+ 有效；macOS 视系统版本部分有效）。
-fn protect_window(app: &tauri::AppHandle, on: bool) {
+pub(crate) fn protect_window(app: &tauri::AppHandle, on: bool) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.set_content_protected(on);
     }
 }
 
 #[cfg(feature = "maker")]
-mod maker {
-    use super::*;
-
-    fn set_source(
-        app: &tauri::AppHandle,
-        state: &AppState,
-        path: PathBuf,
-    ) -> Result<SourceView, String> {
-        let probe = Package::probe(&path).map_err(|e| e.to_string())?;
-        let src = Source { path, probe };
-        let view = source_view(&src);
-        *state.source.lock().unwrap_or_else(|p| p.into_inner()) = Some(src);
-        *state.package.write().unwrap_or_else(|p| p.into_inner()) = None;
-        protect_window(app, false);
-        Ok(view)
-    }
-
-    /// 打开一个交付包文件（拖入或从对话框选择）。
-    #[tauri::command]
-    pub async fn open_package(
-        app: tauri::AppHandle,
-        state: State<'_, AppState>,
-        path: Option<String>,
-    ) -> Result<Option<SourceView>, String> {
-        let path = match path {
-            Some(p) => PathBuf::from(p),
-            None => match rfd::AsyncFileDialog::new()
-                .set_title("打开交付包")
-                .pick_file()
-                .await
-            {
-                Some(f) => f.path().to_path_buf(),
-                None => return Ok(None),
-            },
-        };
-        set_source(&app, &state, path).map(Some)
-    }
-
-    /// 关闭当前打开的交付包，回到制作首页。
-    #[tauri::command]
-    pub fn close_package(app: tauri::AppHandle, state: State<'_, AppState>) {
-        *state.source.lock().unwrap_or_else(|p| p.into_inner()) = None;
-        *state.package.write().unwrap_or_else(|p| p.into_inner()) = None;
-        protect_window(&app, false);
-    }
-}
+mod maker;
 
 fn initial_state() -> AppState {
     let device = device_code();
@@ -312,12 +267,25 @@ pub fn run() {
             Ok(())
         });
     #[cfg(feature = "maker")]
-    let builder = builder.invoke_handler(tauri::generate_handler![
-        app_info,
-        unlock,
-        maker::open_package,
-        maker::close_package
-    ]);
+    let builder =
+        builder
+            .manage(maker::MakerState::default())
+            .invoke_handler(tauri::generate_handler![
+                app_info,
+                unlock,
+                maker::open_package,
+                maker::close_package,
+                maker::maker_settings,
+                maker::save_settings,
+                maker::generate_issuer,
+                maker::pick_source,
+                maker::scan,
+                maker::targets,
+                maker::build,
+                maker::cancel_build,
+                maker::history,
+                maker::reveal,
+            ]);
     #[cfg(not(feature = "maker"))]
     let builder = builder.invoke_handler(tauri::generate_handler![app_info, unlock]);
     builder

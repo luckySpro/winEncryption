@@ -136,8 +136,15 @@ fn appended_to_host_executable() {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        let host_mode = fs::metadata(t.path().join("viewer.exe")).unwrap().permissions().mode();
-        assert_eq!(fs::metadata(&out).unwrap().permissions().mode(), host_mode, "沿用宿主权限");
+        let host_mode = fs::metadata(t.path().join("viewer.exe"))
+            .unwrap()
+            .permissions()
+            .mode();
+        assert_eq!(
+            fs::metadata(&out).unwrap().permissions().mode(),
+            host_mode,
+            "沿用宿主权限"
+        );
     }
     let probe = Package::probe(&out).unwrap();
     assert_eq!(probe.base, host.len() as u64);
@@ -239,4 +246,22 @@ fn cancel_removes_temp() {
         .map(|e| e.unwrap().file_name())
         .collect();
     assert_eq!(left, vec![std::ffi::OsString::from("src")], "不留下半成品");
+}
+
+#[test]
+fn scan_preview() {
+    let t = tempfile::tempdir().unwrap();
+    let src = t.path().join("src");
+    sample(&src);
+    let ex: Vec<String> = DEFAULT_EXCLUDES.iter().map(|s| s.to_string()).collect();
+    let r = scan_source(&src, &ex).unwrap();
+    assert_eq!(r.excluded, vec![".git".to_string()]);
+    assert_eq!(r.entries.iter().filter(|e| !e.dir).count(), 4);
+    assert_eq!(
+        r.entries
+            .iter()
+            .filter(|e| !e.dir && !e.previewable)
+            .count(),
+        1
+    );
 }

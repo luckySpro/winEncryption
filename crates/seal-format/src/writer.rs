@@ -95,6 +95,7 @@ fn scan(
     src: &Path,
     excludes: &[String],
     skipped: &mut Vec<String>,
+    excluded: &mut Vec<String>,
 ) -> Result<Vec<Item>, FormatError> {
     let ex: Vec<String> = excludes.iter().map(|s| s.to_lowercase()).collect();
     let mut items = Vec::new();
@@ -119,7 +120,15 @@ fn scan(
         .sort_by_file_name()
         .min_depth(1)
         .into_iter()
-        .filter_entry(|e| !ex.contains(&e.file_name().to_string_lossy().to_lowercase()));
+        .filter_entry(|e| {
+            let hit = ex.contains(&e.file_name().to_string_lossy().to_lowercase());
+            if hit {
+                if let Ok(rel) = e.path().strip_prefix(src) {
+                    excluded.push(rel.to_string_lossy().replace('\\', "/"));
+                }
+            }
+            !hit
+        });
     for e in walker {
         let e = e.map_err(|err| FormatError::Io(err.into()))?;
         let rel_os = e.path().strip_prefix(src).expect("walkdir 在根目录内");
@@ -156,6 +165,37 @@ fn scan(
         }
     }
     Ok(items)
+}
+
+/// 打包前预览：列出会被打包的条目、被排除的条目和被跳过的条目，不读取文件内容。
+#[derive(Debug, Clone)]
+pub struct ScanEntry {
+    pub path: String,
+    pub dir: bool,
+    pub size: u64,
+    pub previewable: bool,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct ScanResult {
+    pub entries: Vec<ScanEntry>,
+    pub excluded: Vec<String>,
+    pub skipped: Vec<String>,
+}
+
+pub fn scan_source(src: &Path, excludes: &[String]) -> Result<ScanResult, FormatError> {
+    let mut r = ScanResult::default();
+    let items = scan(src, excludes, &mut r.skipped, &mut r.excluded)?;
+    r.entries = items
+        .into_iter()
+        .map(|i| ScanEntry {
+            previewable: i.kind == EntryKind::File && is_previewable(&i.rel),
+            dir: i.kind == EntryKind::Dir,
+            size: i.size,
+            path: i.rel,
+        })
+        .collect();
+    Ok(r)
 }
 
 /// 打包 `src`（目录或单个文件）到 `out`。`host` 为查看器程序时，数据追加在其末尾。
@@ -205,7 +245,7 @@ fn pack_inner(
     }) {
         return Err(FormatError::Cancelled);
     }
-    let items = scan(src, &opts.excludes, &mut skipped)?;
+    let items = scan(src, &opts.excludes, &mut skipped, &mut Vec::new())?;
     let total: u64 = items.iter().map(|i| i.size).sum();
 
     let view_key = Key::random()?;

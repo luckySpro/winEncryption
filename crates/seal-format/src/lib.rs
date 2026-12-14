@@ -21,7 +21,9 @@ pub use layout::{FOOTER_LEN, FORMAT_VERSION};
 pub use manifest::{ChunkRef, Entry, EntryKind, KeyClass, Manifest};
 pub use reader::{ExportReport, Package, Probe, VerifyReport};
 pub use seal_crypto::{Argon2Params, IssuerSecret, Key};
-pub use writer::{pack, PackOptions, PackSummary, Progress, Stage};
+pub use writer::{
+    pack, scan_source, PackOptions, PackSummary, Progress, ScanEntry, ScanResult, Stage,
+};
 
 /// 校验并规范化包内相对路径（来自不可信数据）。只允许 `/` 分隔的普通段。
 pub fn validate_rel_path(p: &str) -> Result<(), FormatError> {
