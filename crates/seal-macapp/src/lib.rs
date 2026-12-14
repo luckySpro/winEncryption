@@ -526,3 +526,51 @@ impl Drop for Temp {
 
 #[cfg(test)]
 mod tests;
+
+/// 解压随安装包分发的 macOS 模板（`sealbox-viewer-macos.app.zip`）到 `dest`，返回其中的 `.app` 目录。
+/// 已解压且完整时直接复用。zip 内路径逐项校验，拒绝越出目标目录的条目。
+pub fn extract_template(zip_path: &Path, dest: &Path) -> Result<PathBuf, MacError> {
+    let mut z = zip::ZipArchive::new(File::open(zip_path)?)?;
+    let root = (0..z.len())
+        .find_map(|i| {
+            let n = z.by_index(i).ok()?.name().to_string();
+            n.split('/')
+                .next()
+                .filter(|r| r.ends_with(".app"))
+                .map(str::to_string)
+        })
+        .ok_or_else(|| bad("模板压缩包里没有 .app"))?;
+    let app = dest.join(&root);
+    if check_template(&app).is_ok() {
+        return Ok(app);
+    }
+    let tmp = dest.join(format!(".{root}.extracting"));
+    let _ = fs::remove_dir_all(&tmp);
+    fs::create_dir_all(&tmp)?;
+    for i in 0..z.len() {
+        let mut f = z.by_index(i)?;
+        let Some(rel) = f.enclosed_name() else {
+            return Err(bad("模板压缩包包含不安全的路径"));
+        };
+        let out = tmp.join(rel);
+        if f.is_dir() {
+            fs::create_dir_all(&out)?;
+            continue;
+        }
+        if let Some(p) = out.parent() {
+            fs::create_dir_all(p)?;
+        }
+        let mut w = File::create(&out)?;
+        io::copy(&mut f, &mut w)?;
+        #[cfg(unix)]
+        if let Some(m) = f.unix_mode() {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&out, fs::Permissions::from_mode(m & 0o755))?;
+        }
+    }
+    let _ = fs::remove_dir_all(&app);
+    fs::rename(tmp.join(&root), &app)?;
+    let _ = fs::remove_dir_all(&tmp);
+    check_template(&app)?;
+    Ok(app)
+}

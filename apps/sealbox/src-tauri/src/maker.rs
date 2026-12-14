@@ -308,6 +308,21 @@ fn template_path(app: &AppHandle, id: &str) -> Option<PathBuf> {
     {
         return Some(p);
     }
+    // 安装包里的 macOS 模板是 zip（.app 目录放进另一个应用包会干扰签名），首次使用时解压到缓存目录。
+    if id == "macos" {
+        let zip = dirs
+            .iter()
+            .map(|d| d.join(format!("{file}.zip")))
+            .find(|p| p.is_file())?;
+        let cache = app
+            .path()
+            .app_cache_dir()
+            .ok()?
+            .join("templates")
+            .join(app.package_info().version.to_string());
+        std::fs::create_dir_all(&cache).ok()?;
+        return seal_macapp::extract_template(&zip, &cache).ok();
+    }
     // 开发环境：同平台直接用 target/release 下的「仅查看」构建。
     if cfg!(debug_assertions) {
         let native = if cfg!(windows) {

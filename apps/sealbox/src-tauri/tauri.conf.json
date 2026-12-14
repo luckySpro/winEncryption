@@ -33,7 +33,9 @@
     "targets": [
       "nsis",
       "dmg",
-      "app"
+      "app",
+      "appimage",
+      "deb"
     ],
     "publisher": "M&J Group",
     "copyright": "© M&J Group",
@@ -55,6 +57,9 @@
           "Japanese"
         ]
       }
+    },
+    "resources": {
+      "templates/": "templates/"
     }
   },
   "plugins": {

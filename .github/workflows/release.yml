@@ -1,0 +1,212 @@
+name: Release
+
+# 手动发布：默认只生成草稿 Release，确认后再勾选 publish 公开。
+# 升级签名私钥放在仓库 Secrets：TAURI_SIGNING_PRIVATE_KEY / TAURI_SIGNING_PRIVATE_KEY_PASSWORD。
+# 未配置时照常出安装包，但不带升级包与 policy.json（客户端无法自动升级），日志里会警告。
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "版本号，例如 0.2.0"
+        required: true
+      force:
+        description: "强制升级：把最低版本设为本次版本"
+        type: boolean
+        default: false
+      publish:
+        description: "构建完成后直接公开（否则保留草稿）"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  # 1. 各平台「仅查看」模板：安装包里带齐三个平台的模板，任一平台都能制作其他平台的交付包
+  templates:
+    strategy:
+      fail-fast: true
+      matrix:
+        os: [ubuntu-22.04, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Linux 系统依赖
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev librsvg2-dev
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/sealbox/pnpm-lock.yaml
+      - name: 版本号与前端
+        shell: bash
+        run: |
+          python3 scripts/set-version.py "$VERSION"
+          cargo update --workspace
+          cd apps/sealbox && pnpm install --frozen-lockfile && pnpm build
+      - name: 构建模板
+        shell: bash
+        run: |
+          mkdir -p out
+          F="--no-default-features --features custom-protocol"
+          case "$RUNNER_OS" in
+            Windows)
+              cargo build --release -p sealbox $F
+              cp target/release/sealbox.exe out/sealbox-viewer-windows-x64.exe
+              out/sealbox-viewer-windows-x64.exe --sealbox-self-check || true ;;
+            Linux)
+              cargo build --release -p sealbox $F
+              cp target/release/sealbox out/sealbox-viewer-linux-x64 ;;
+            macOS)
+              rustup target add x86_64-apple-darwin aarch64-apple-darwin
+              for T in aarch64-apple-darwin x86_64-apple-darwin; do cargo build --release -p sealbox $F --target $T; done
+              lipo -create -output sealbox-universal target/aarch64-apple-darwin/release/sealbox target/x86_64-apple-darwin/release/sealbox
+              scripts/make-mac-template.sh sealbox-universal tpl/sealbox-viewer-macos.app apps/sealbox/src-tauri/icons/icon.icns "$VERSION"
+              (cd tpl && ditto -c -k --keepParent sealbox-viewer-macos.app ../out/sealbox-viewer-macos.app.zip) ;;
+          esac
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: template-${{ runner.os }}
+          path: out/*
+          retention-days: 3
+
+  # 2. 各平台安装包（制作端 + 授权工具），模板随安装包分发
+  bundle:
+    needs: templates
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+          - os: macos-latest
+            args: --target universal-apple-darwin
+          - os: ubuntu-22.04
+    runs-on: ${{ matrix.os }}
+    env:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+      - name: Linux 系统依赖
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev patchelf
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/sealbox/pnpm-lock.yaml
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: template-*
+          merge-multiple: true
+          path: apps/sealbox/src-tauri/templates
+      - name: 构建安装包
+        shell: bash
+        run: |
+          python3 scripts/set-version.py "$VERSION"
+          cargo update --workspace
+          chmod +x apps/sealbox/src-tauri/templates/sealbox-viewer-linux-x64
+          ls -la apps/sealbox/src-tauri/templates
+          (cd apps/sealbox && pnpm install --frozen-lockfile)
+          UPD=""
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then UPD="--config src-tauri/tauri.updater.conf.json"
+          else echo "::warning::未配置 TAURI_SIGNING_PRIVATE_KEY：本次安装包不带升级包与 policy.json"; fi
+          (cd apps/sealbox && pnpm tauri build ${{ matrix.args }} $UPD)
+          UPDK=""; [ -n "$UPD" ] && UPDK="--config src-tauri/tauri.updater.conf.json"
+          (cd apps/keygen && ../sealbox/node_modules/.bin/tauri build ${{ matrix.args }} $UPDK)
+      - name: 统一命名
+        shell: bash
+        run: |
+          mkdir -p dist
+          B=target/release/bundle; [ "$RUNNER_OS" = "macOS" ] && B=target/universal-apple-darwin/release/bundle
+          take() { # take <源文件> <新文件名>：连同 .sig 一起复制
+            [ -f "$1" ] || { echo "::error::缺少 $1"; exit 1; }
+            cp "$1" "dist/$2"; [ -f "$1.sig" ] && cp "$1.sig" "dist/$2.sig"; true; }
+          for P in "YuntuSealBox:sealbox_" "YuntuSealBox-Keygen:sealbox-keygen_"; do
+            N=${P%%:*}
+            case "$RUNNER_OS" in
+              Windows)
+                S=$(ls $B/nsis/*-setup.exe | grep -v Keygen | grep -v 授权工具 | head -1)
+                [ "$N" = "YuntuSealBox-Keygen" ] && S=$(ls $B/nsis/*授权工具*-setup.exe | head -1)
+                take "$S" "${N}_${VERSION}_windows_x64-setup.exe" ;;
+              macOS)
+                if [ "$N" = "YuntuSealBox" ]; then A="$B/macos/云图SealBox.app"; D=$(ls $B/dmg/*.dmg | grep -v 授权工具 | head -1)
+                else A="$B/macos/云图SealBox 授权工具.app"; D=$(ls $B/dmg/*授权工具*.dmg | head -1); fi
+                take "$D" "${N}_${VERSION}_macos_universal.dmg"
+                [ -f "$A.tar.gz" ] && take "$A.tar.gz" "${N}_${VERSION}_macos_universal.app.tar.gz" ;;
+              Linux)
+                S=$(ls $B/appimage/*.AppImage | grep -v 授权工具 | head -1)
+                [ "$N" = "YuntuSealBox-Keygen" ] && S=$(ls $B/appimage/*授权工具*.AppImage | head -1)
+                take "$S" "${N}_${VERSION}_linux_amd64.AppImage"
+                S=$(ls $B/deb/*.deb | grep -v keygen | grep -v 授权工具 | head -1)
+                [ "$N" = "YuntuSealBox-Keygen" ] && S=$(ls $B/deb/*.deb | grep -E 'keygen|授权工具' | head -1)
+                take "$S" "${N}_${VERSION}_linux_amd64.deb" ;;
+            esac
+          done
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundle-${{ runner.os }}
+          path: dist/*
+          retention-days: 7
+
+  # 3. 汇总：生成升级目录与签名策略，上传草稿 Release
+  release:
+    needs: bundle
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bundle-*
+          merge-multiple: true
+          path: dist
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: 升级目录与策略
+        run: |
+          TAG="v$VERSION"
+          if [ "${{ inputs.force }}" = "true" ]; then MIN="$VERSION"
+          else MIN=$(python3 -c "import json;print(json.load(open('update-policy.json'))['minimum'])"); fi
+          python3 scripts/release-manifest.py "$VERSION" dist "https://github.com/${{ github.repository }}/releases/download/$TAG" "$MIN"
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            npx -y @tauri-apps/cli@2 signer sign dist/policy.json
+            ls dist/policy.json.sig
+          else
+            echo "::warning::未配置签名私钥：不上传升级目录与策略"
+            rm -f dist/latest.json dist/latest-keygen.json dist/policy.json
+          fi
+          (cd dist && sha256sum $(ls | grep -v '\.sig$') > SHA256SUMS.txt)
+          ls -la dist
+      - name: 草稿 Release
+        run: |
+          TAG="v$VERSION"
+          if gh release view "$TAG" --json isDraft -q .isDraft 2>/dev/null | grep -q false; then
+            echo "::error::$TAG 已公开，不覆盖已发布版本"; exit 1; fi
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --draft --target "${{ github.sha }}" \
+            --title "云图SealBox $VERSION" --notes "云图SealBox $VERSION（最低支持版本见 policy.json）"
+          gh release upload "$TAG" dist/* --clobber
+          if [ "${{ inputs.publish }}" = "true" ]; then gh release edit "$TAG" --draft=false --latest; fi

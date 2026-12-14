@@ -3,3 +3,5 @@
 .DS_Store
 Thumbs.db
 apps/sealbox/src-tauri/gen/
+/apps/sealbox/src-tauri/templates/*
+!/apps/sealbox/src-tauri/templates/README.md

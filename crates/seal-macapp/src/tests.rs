@@ -274,3 +274,48 @@ fn cancel_leaves_nothing() {
         .collect();
     assert_eq!(left.len(), 2, "{left:?}");
 }
+
+#[test]
+fn template_zip_roundtrip() {
+    let t = tempfile::tempdir().unwrap();
+    let mut zw = ZipWriter::new(File::create(t.path().join("tpl.zip")).unwrap());
+    let o = SimpleFileOptions::default().unix_permissions(0o644);
+    for (n, b) in [
+        ("x.app/Contents/Info.plist", INFO.as_bytes().to_vec()),
+        (
+            "x.app/Contents/_CodeSignature/CodeResources",
+            CR.as_bytes().to_vec(),
+        ),
+        ("x.app/Contents/MacOS/sealbox", thin_macho()),
+    ] {
+        zw.start_file(
+            n,
+            if n.contains("MacOS") {
+                o.unix_permissions(0o755)
+            } else {
+                o
+            },
+        )
+        .unwrap();
+        zw.write_all(&b).unwrap();
+    }
+    zw.finish().unwrap();
+    let dest = t.path().join("cache");
+    fs::create_dir_all(&dest).unwrap();
+    let app = extract_template(&t.path().join("tpl.zip"), &dest).unwrap();
+    assert!(app.ends_with("x.app"));
+    check_template(&app).unwrap();
+    // 第二次直接复用
+    assert_eq!(
+        extract_template(&t.path().join("tpl.zip"), &dest).unwrap(),
+        app
+    );
+
+    // 路径穿越被拒绝
+    let mut zw = ZipWriter::new(File::create(t.path().join("bad.zip")).unwrap());
+    zw.start_file("x.app/../../evil", o).unwrap();
+    zw.write_all(b"x").unwrap();
+    zw.finish().unwrap();
+    assert!(extract_template(&t.path().join("bad.zip"), &t.path().join("cache2")).is_err());
+    assert!(!t.path().join("evil").exists());
+}
