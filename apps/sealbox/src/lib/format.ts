@@ -63,6 +63,7 @@ export function iconOf(path: string, dir: boolean, exportOnly: boolean): string 
   }
 }
 
+/** 类型名（简体中文原文，显示时经 t() 翻译）。 */
 export const KIND_LABEL: Record<Kind, string> = {
   pdf: 'PDF 文档', image: '图片', svg: 'SVG 图像', video: '视频', audio: '音频',
   markdown: 'Markdown 文档', text: '文本 / 代码', docx: 'Word 文档', xlsx: 'Excel 工作簿', pptx: 'PowerPoint 演示文稿', csv: '表格（CSV）', tiff: 'TIFF 图像', none: '仅导出后可用',

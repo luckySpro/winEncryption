@@ -5,6 +5,7 @@ import ViewerShell from './components/ViewerShell.vue'
 import Maker from './components/Maker.vue'
 import IssuerApp from './components/issuer/IssuerApp.vue'
 import PasswordGate from './components/PasswordGate.vue'
+import { t, tErr } from './lib/i18n'
 
 const info = ref<AppInfo | null>(null)
 const pkg = ref<PackageView | null>(null)
@@ -17,7 +18,7 @@ async function unlock(password?: string) {
   try {
     pkg.value = await api.unlock(password)
   } catch (e) {
-    error.value = String(e).replace(/^Error: /, '')
+    error.value = tErr(e)
   } finally {
     busy.value = false
   }
@@ -35,7 +36,7 @@ async function openPackage(path?: string) {
     const s = await api.openPackage(path)
     if (s) await refresh()
   } catch (e) {
-    error.value = String(e).replace(/^Error: /, '')
+    error.value = tErr(e)
   }
 }
 
@@ -48,11 +49,11 @@ onMounted(refresh)
 </script>
 
 <template>
-  <div v-if="!info" class="center muted">正在启动…</div>
+  <div v-if="!info" class="center muted">{{ t('正在启动…') }}</div>
   <div v-else-if="info.mode === 'broken'" class="center">
     <div class="card" style="max-width: 440px">
-      <h2>交付包不完整</h2>
-      <p class="muted">这个文件没有找到加密数据，可能在传输中被截断或改动。请向交付方重新获取。</p>
+      <h2>{{ t('交付包不完整') }}</h2>
+      <p class="muted">{{ t('这个文件没有找到加密数据，可能在传输中被截断或改动。请向交付方重新获取。') }}</p>
     </div>
   </div>
   <IssuerApp v-else-if="info.mode === 'issuer'" :info="info" />

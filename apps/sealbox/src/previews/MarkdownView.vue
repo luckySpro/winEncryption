@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import MarkdownIt from 'markdown-it'
 import DOMPurify from 'dompurify'
 import { loadText } from '../lib/text'
+import { t, tErr } from '../lib/i18n'
 
 const props = defineProps<{ idx: number; name: string; size: number }>()
 const html = ref('')
@@ -19,7 +20,7 @@ onMounted(async () => {
     raw.value = text
     html.value = DOMPurify.sanitize(md.render(text), { FORBID_TAGS: ['img', 'style', 'iframe', 'form'], FORBID_ATTR: ['style'] })
   } catch (e) {
-    error.value = String(e)
+    error.value = tErr(e)
   }
 })
 </script>
@@ -27,7 +28,7 @@ onMounted(async () => {
 <template>
   <div class="tb">
     <span class="t">{{ name }}</span><span class="sp" />
-    <button class="btn sm ghost" @click="showRaw = !showRaw">{{ showRaw ? '渲染视图' : '原文' }}</button>
+    <button class="btn sm ghost" @click="showRaw = !showRaw">{{ showRaw ? t('渲染视图') : t('原文') }}</button>
   </div>
   <div v-if="error" class="pv center"><div class="note warn">⚠ {{ error }}</div></div>
   <div v-else class="pv">

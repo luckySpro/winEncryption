@@ -4,6 +4,7 @@ import * as pdfjs from 'pdfjs-dist'
 import type { PDFDocumentProxy, PDFDocumentLoadingTask } from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { fileUrl } from '../lib/api'
+import { t, tErr } from '../lib/i18n'
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
 
@@ -46,7 +47,7 @@ onMounted(async () => {
     await nextTick()
     observe()
   } catch (e) {
-    error.value = `PDF 无法打开：${String(e).replace(/^Error: /, '')}`
+    error.value = t('PDF 无法打开：{e}', { e: tErr(e) })
   }
 })
 
@@ -98,14 +99,14 @@ onBeforeUnmount(() => {
 <template>
   <div class="tb">
     <span class="t">{{ name }}</span><span class="sp" />
-    <span v-if="pages" class="muted">第 {{ current }} / {{ pages }} 页</span>
-    <button class="btn sm ghost" aria-label="缩小" @click="zoom(1 / 1.2)">−</button>
+    <span v-if="pages" class="muted">{{ t('第 {cur} / {all} 页', { cur: current, all: pages }) }}</span>
+    <button class="btn sm ghost" :aria-label="t('缩小')" @click="zoom(1 / 1.2)">−</button>
     <span class="z">{{ Math.round(scale * 100) }}%</span>
-    <button class="btn sm ghost" aria-label="放大" @click="zoom(1.2)">＋</button>
+    <button class="btn sm ghost" :aria-label="t('放大')" @click="zoom(1.2)">{{ t('＋') }}</button>
   </div>
   <div ref="scroller" class="pv pdf">
     <div v-if="error" class="center"><div class="note warn">⚠ {{ error }}</div></div>
-    <div v-else-if="!pages" class="center muted">正在打开…</div>
+    <div v-else-if="!pages" class="center muted">{{ t('正在打开…') }}</div>
     <div
       v-for="(s, i) in sizes"
       :key="i"

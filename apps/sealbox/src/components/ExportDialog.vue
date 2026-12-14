@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { api, inTauri, type ExportProgress, type ExportResult, type LicenseView, type PackageView } from '../lib/api'
 import { fmtTime, humanSize } from '../lib/format'
+import { t, tErr } from '../lib/i18n'
 
 const props = defineProps<{ pkg: PackageView }>()
 const emit = defineEmits<{ close: [] }>()
@@ -23,7 +24,7 @@ onMounted(async () => {
   try {
     request.value = (await api.exportRequest()).code
   } catch (e) {
-    reqError.value = String(e).replace(/^Error: /, '')
+    reqError.value = tErr(e)
   }
   if (!inTauri && q.get('licensed')) {
     code.value = 'SBL1-…'
@@ -44,7 +45,7 @@ async function verify() {
   try {
     license.value = await api.exportUnlock(code.value)
   } catch (e) {
-    error.value = String(e).replace(/^Error: /, '')
+    error.value = tErr(e)
   } finally {
     verifying.value = false
   }
@@ -58,8 +59,8 @@ async function start() {
     const r = await api.exportAll((p) => (progress.value = p))
     if (r) result.value = r
   } catch (e) {
-    const m = String(e).replace(/^Error: /, '')
-    error.value = m === '已取消' ? '已取消导出，已导出的文件保留在目标文件夹中。' : m
+    const m = tErr(e)
+    error.value = m === t('已取消') ? t('已取消导出，已导出的文件保留在目标文件夹中。') : m
   } finally {
     exporting.value = false
     progress.value = null
@@ -73,50 +74,50 @@ const step = computed(() => (result.value ? 4 : license.value ? 3 : 2))
 <template>
   <div class="modal-bg" @keydown.esc="!exporting && emit('close')">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="exp-title">
-      <h2 id="exp-title">申请完整导出</h2>
-      <p class="muted sub">完整导出需要交付方针对这台电脑签发的授权码。本机设备码 <b>{{ pkg.device }}</b>。</p>
+      <h2 id="exp-title">{{ t('申请完整导出') }}</h2>
+      <p class="muted sub">{{ t('完整导出需要交付方针对这台电脑签发的授权码。本机设备码') }} <b>{{ pkg.device }}</b>{{ t('。') }}</p>
 
       <div class="num">
         <div class="c">1</div>
         <div class="grow">
-          <b>把申请码发给交付方</b>
+          <b>{{ t('把申请码发给交付方') }}</b>
           <div v-if="reqError" class="note danger">⚠ {{ reqError }}</div>
-          <div v-else class="code-box" :class="{ loading: !request }">{{ request || '正在生成…' }}</div>
-          <div class="row"><button class="btn sm" :disabled="!request" @click="copy">{{ copied ? '✓ 已复制' : '复制申请码' }}</button></div>
+          <div v-else class="code-box" :class="{ loading: !request }">{{ request || t('正在生成…') }}</div>
+          <div class="row"><button class="btn sm" :disabled="!request" @click="copy">{{ copied ? t('✓ 已复制') : t('复制申请码') }}</button></div>
         </div>
       </div>
 
       <div class="num">
         <div class="c" :class="{ dim: step < 2 }">2</div>
         <div class="grow">
-          <b>粘贴交付方回复的授权码</b>
+          <b>{{ t('粘贴交付方回复的授权码') }}</b>
           <template v-if="!license">
             <textarea v-model="code" class="input code" rows="3" spellcheck="false" placeholder="SBL1-…" />
             <div v-if="error" class="note danger">⚠ {{ error }}</div>
           </template>
-          <div v-else class="note ok">✓ 授权有效 · {{ license.expires ? fmtTime(license.expires) + ' 前可导出' : '不过期' }}</div>
+          <div v-else class="note ok">{{ license.expires ? t('✓ 授权有效 · {time} 前可导出', { time: fmtTime(license.expires) }) : t('✓ 授权有效 · 不过期') }}</div>
         </div>
       </div>
 
       <div class="num">
         <div class="c" :class="{ dim: step < 3 }">3</div>
         <div class="grow">
-          <b>选择导出位置</b>
-          <div class="muted small">按原目录结构导出全部 {{ pkg.fileCount }} 个文件（{{ humanSize(pkg.totalSize) }}），每个文件都会校验完整性。</div>
+          <b>{{ t('选择导出位置') }}</b>
+          <div class="muted small">{{ t('按原目录结构导出全部 {n} 个文件（{size}），每个文件都会校验完整性。', { n: pkg.fileCount, size: humanSize(pkg.totalSize) }) }}</div>
           <div v-if="progress" class="prog-wrap">
             <div class="prog"><i :style="{ width: pct + '%' }" /></div>
             <div class="row small muted"><span class="cur">{{ progress.current }}</span><span class="sp" />{{ humanSize(progress.done) }} / {{ humanSize(progress.total) }}</div>
           </div>
-          <div v-if="result" class="note ok">✓ 已导出 {{ result.files }} 个文件（{{ humanSize(result.bytes) }}），全部通过校验。<a class="link" @click="api.revealDir(result.dir)">打开文件夹</a></div>
+          <div v-if="result" class="note ok">{{ t('✓ 已导出 {n} 个文件（{size}），全部通过校验。', { n: result.files, size: humanSize(result.bytes) }) }}<a class="link" @click="api.revealDir(result.dir)">{{ t('打开文件夹') }}</a></div>
           <div v-if="license && error" class="note danger">⚠ {{ error }}</div>
         </div>
       </div>
 
       <div class="row actions">
-        <button v-if="exporting" class="btn" @click="api.exportCancel()">取消导出</button>
-        <button v-else class="btn" @click="emit('close')">{{ result ? '完成' : '关闭' }}</button>
-        <button v-if="!license" class="btn primary" :disabled="!code.trim() || verifying" @click="verify">{{ verifying ? '正在验证…' : '验证授权码' }}</button>
-        <button v-else-if="!result" class="btn primary" :disabled="exporting" @click="start">{{ exporting ? '正在导出…' : '选择位置并导出' }}</button>
+        <button v-if="exporting" class="btn" @click="api.exportCancel()">{{ t('取消导出') }}</button>
+        <button v-else class="btn" @click="emit('close')">{{ result ? t('完成') : t('关闭') }}</button>
+        <button v-if="!license" class="btn primary" :disabled="!code.trim() || verifying" @click="verify">{{ verifying ? t('正在验证…') : t('验证授权码') }}</button>
+        <button v-else-if="!result" class="btn primary" :disabled="exporting" @click="start">{{ exporting ? t('正在导出…') : t('选择位置并导出') }}</button>
       </div>
     </div>
   </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LangSwitch from './LangSwitch.vue'
 import { onMounted, onUnmounted, ref } from 'vue'
 import { api, inTauri, type AppInfo } from '../lib/api'
 import { theme, toggleTheme } from '../lib/theme'
@@ -6,6 +7,7 @@ import Brand from './Brand.vue'
 import MakeView from './maker/MakeView.vue'
 import HistoryView from './maker/HistoryView.vue'
 import SettingsView from './maker/SettingsView.vue'
+import { t } from '../lib/i18n'
 
 defineProps<{ info: AppInfo; error: string }>()
 const emit = defineEmits<{ openPackage: [path?: string] }>()
@@ -33,15 +35,16 @@ onUnmounted(() => unlisten?.())
     <header class="top">
       <Brand />
       <span class="sp" />
-      <span class="pill">制作模式</span>
-      <button class="btn sm ghost" :title="theme === 'dark' ? '浅色' : '深色'" @click="toggleTheme">{{ theme === 'dark' ? '☀' : '☾' }}</button>
+      <span class="pill">{{ t('制作模式') }}</span>
+      <LangSwitch />
+      <button class="btn sm ghost" :title="theme === 'dark' ? t('浅色') : t('深色')" @click="toggleTheme">{{ theme === 'dark' ? '☀' : '☾' }}</button>
     </header>
     <div class="body">
       <nav class="nav">
-        <a :class="{ on: tab === 'make' }" @click="tab = 'make'">◧ 制作交付包</a>
-        <a @click="emit('openPackage')">▤ 打开交付包</a>
-        <a :class="{ on: tab === 'history' }" @click="tab = 'history'">◷ 历史记录</a>
-        <a :class="{ on: tab === 'settings' }" @click="tab = 'settings'">⚙ 设置</a>
+        <a :class="{ on: tab === 'make' }" @click="tab = 'make'">{{ t('◧ 制作交付包') }}</a>
+        <a @click="emit('openPackage')">{{ t('▤ 打开交付包') }}</a>
+        <a :class="{ on: tab === 'history' }" @click="tab = 'history'">{{ t('◷ 历史记录') }}</a>
+        <a :class="{ on: tab === 'settings' }" @click="tab = 'settings'">{{ t('⚙ 设置') }}</a>
         <div class="foot">v{{ info.version }} · M&amp;J Group</div>
       </nav>
       <main class="main">

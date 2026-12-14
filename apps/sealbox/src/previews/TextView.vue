@@ -8,6 +8,7 @@ import { oneDarkHighlight } from '../lib/cmDark'
 import { loadText } from '../lib/text'
 import { humanSize } from '../lib/format'
 import { theme } from '../lib/theme'
+import { t, tErr } from '../lib/i18n'
 
 const props = defineProps<{ idx: number; name: string; size: number }>()
 const host = ref<HTMLElement | null>(null)
@@ -23,7 +24,7 @@ const hl = () => syntaxHighlighting(theme.value === 'dark' ? oneDarkHighlight : 
 onMounted(async () => {
   try {
     const { text, truncated, encoding } = await loadText(props.idx, props.size)
-    info.value = `${encoding.toUpperCase()}${truncated ? ` · 仅显示前 ${humanSize(text.length)}（共 ${humanSize(props.size)}）` : ''}`
+    info.value = `${encoding.toUpperCase()}${truncated ? ' · ' + t('仅显示前 {a}（共 {b}）', { a: humanSize(text.length), b: humanSize(props.size) }) : ''}`
     const desc = LanguageDescription.matchFilename(languages, props.name)
     const lang = desc ? await desc.load().catch(() => null) : null
     view = new EditorView({
@@ -47,7 +48,7 @@ onMounted(async () => {
       }),
     })
   } catch (e) {
-    error.value = String(e)
+    error.value = tErr(e)
   }
 })
 watch(wrap, (w) => view?.dispatch({ effects: wrapC.reconfigure(w ? EditorView.lineWrapping : []) }))
@@ -59,7 +60,7 @@ onBeforeUnmount(() => view?.destroy())
   <div class="tb">
     <span class="t">{{ name }}</span><span class="sp" />
     <span class="muted">{{ info }}</span>
-    <button class="btn sm ghost" @click="wrap = !wrap">{{ wrap ? '不换行' : '自动换行' }}</button>
+    <button class="btn sm ghost" @click="wrap = !wrap">{{ wrap ? t('不换行') : t('自动换行') }}</button>
   </div>
   <div v-if="error" class="pv center"><div class="note warn">⚠ {{ error }}</div></div>
   <div v-else ref="host" class="pv code" />

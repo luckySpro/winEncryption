@@ -35,6 +35,7 @@ jobs:
         working-directory: apps/sealbox
         run: |
           pnpm install --frozen-lockfile
+          python3 scripts/i18n-check.py
           pnpm build
       - run: cargo fmt --all --check
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings

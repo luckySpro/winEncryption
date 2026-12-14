@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import DOMPurify from 'dompurify'
 import { fileUrl } from '../lib/api'
+import { tErr } from '../lib/i18n'
 
 const props = defineProps<{ idx: number; name: string }>()
 const src = ref('')
@@ -14,7 +15,7 @@ onMounted(async () => {
     const clean = DOMPurify.sanitize(raw, { USE_PROFILES: { svg: true, svgFilters: true } })
     src.value = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(clean)
   } catch (e) {
-    error.value = String(e)
+    error.value = tErr(e)
   }
 })
 </script>

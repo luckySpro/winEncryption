@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { fileUrl } from '../lib/api'
+import { t } from '../lib/i18n'
 
 const props = defineProps<{ idx: number; name: string }>()
 const fit = ref(true)
@@ -11,10 +12,10 @@ const src = computed(() => fileUrl(props.idx))
 <template>
   <div class="tb">
     <span class="t">{{ name }}</span><span class="sp" />
-    <button class="btn sm ghost" @click="fit = !fit">{{ fit ? '原始大小' : '适合窗口' }}</button>
+    <button class="btn sm ghost" @click="fit = !fit">{{ fit ? t('原始大小') : t('适合窗口') }}</button>
   </div>
   <div class="pv img-wrap" :class="{ fit }">
-    <div v-if="failed" class="center muted">图片无法显示（格式不受支持或数据损坏）</div>
+    <div v-if="failed" class="center muted">{{ t('图片无法显示（格式不受支持或数据损坏）') }}</div>
     <img v-else :src="src" :alt="name" draggable="false" @error="failed = true" />
   </div>
 </template>

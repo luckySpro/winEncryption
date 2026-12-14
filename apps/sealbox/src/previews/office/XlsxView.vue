@@ -3,6 +3,7 @@
 import { onMounted, ref, shallowRef } from 'vue'
 import SheetGrid, { type GridCell, type GridSheet } from './SheetGrid.vue'
 import { loadWhole } from '../../lib/text'
+import { t, tErr } from '../../lib/i18n'
 
 const MAX_ROWS = 5000
 const MAX_COLS = 200
@@ -74,7 +75,7 @@ onMounted(async () => {
       if (ws.state && ws.state !== 'visible') return
       const nr = Math.min(ws.rowCount, MAX_ROWS)
       const nc = Math.min(Math.max(ws.columnCount, 1), MAX_COLS)
-      if (ws.rowCount > MAX_ROWS || ws.columnCount > MAX_COLS) ns.push(`「${ws.name}」仅显示前 ${nr} 行 × ${nc} 列`)
+      if (ws.rowCount > MAX_ROWS || ws.columnCount > MAX_COLS) ns.push(t('「{name}」仅显示前 {r} 行 × {c} 列', { name: ws.name, r: nr, c: nc }))
       const rows: (GridCell | null)[][] = []
       const heights: number[] = []
       for (let r = 1; r <= nr; r++) {
@@ -127,11 +128,11 @@ onMounted(async () => {
       })
       out.push({ name: ws.name, rows, cols: nc, widths, heights, hidden })
     })
-    if (!out.length) throw new Error('工作簿中没有可显示的工作表')
+    if (!out.length) throw new Error(t('工作簿中没有可显示的工作表'))
     sheets.value = out
     notes.value = ns
   } catch (e) {
-    error.value = '无法解析此工作簿：' + String(e instanceof Error ? e.message : e)
+    error.value = t('无法解析此工作簿：') + tErr(e)
   }
 })
 </script>
@@ -140,7 +141,7 @@ onMounted(async () => {
   <div class="tb"><span class="t">{{ name }}</span><span class="sp" /><span class="muted">{{ notes.join('；') }}</span></div>
   <div class="pv xl">
     <div v-if="error" class="center muted">{{ error }}</div>
-    <div v-else-if="!sheets.length" class="center muted">正在解析工作簿…</div>
+    <div v-else-if="!sheets.length" class="center muted">{{ t('正在解析工作簿…') }}</div>
     <template v-else>
       <div class="body"><SheetGrid :key="active" :sheet="sheets[active]" /></div>
       <div class="tabs" role="tablist">

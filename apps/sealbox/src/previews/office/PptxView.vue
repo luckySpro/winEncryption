@@ -3,6 +3,7 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import type { PptxViewer } from '@aiden0z/pptx-renderer'
 import { loadWhole } from '../../lib/text'
+import { t, tErr } from '../../lib/i18n'
 
 const props = defineProps<{ idx: number; name: string; size: number }>()
 const host = ref<HTMLElement | null>(null)
@@ -28,7 +29,7 @@ onMounted(async () => {
     viewer.value = v
     count.value = v.slideCount
   } catch (e) {
-    if (ac) error.value = '无法解析此演示文稿：' + String(e instanceof Error ? e.message : e)
+    if (ac) error.value = t('无法解析此演示文稿：') + tErr(e)
   } finally {
     loading.value = false
   }
@@ -47,14 +48,14 @@ const step = async (d: number) => {
 <template>
   <div class="tb">
     <span class="t">{{ name }}</span><span class="sp" />
-    <span v-if="count" class="muted">{{ count }} 页</span>
-    <button class="btn sm ghost" aria-label="缩小" :disabled="!viewer" @click="step(-10)">−</button>
+    <span v-if="count" class="muted">{{ t('{n} 页', { n: count }) }}</span>
+    <button class="btn sm ghost" :aria-label="t('缩小')" :disabled="!viewer" @click="step(-10)">−</button>
     <span class="muted">{{ zoom }}%</span>
-    <button class="btn sm ghost" aria-label="放大" :disabled="!viewer" @click="step(10)">＋</button>
+    <button class="btn sm ghost" :aria-label="t('放大')" :disabled="!viewer" @click="step(10)">{{ t('＋') }}</button>
   </div>
   <div class="pv pptx">
     <div v-if="error" class="center muted">{{ error }}</div>
-    <div v-else-if="loading" class="center muted">正在解析演示文稿…</div>
+    <div v-else-if="loading" class="center muted">{{ t('正在解析演示文稿…') }}</div>
     <div class="pad"><div ref="host" class="slides" /></div>
   </div>
 </template>

@@ -66,12 +66,15 @@ async function shots(browser) {
     ['maker-progress', '?mode=maker&stage=progress', 1360, 860, null],
     ['maker-history', '?mode=maker&tab=history', 1360, 860, null],
     ['maker-settings', '?mode=maker&tab=settings', 1360, 860, null],
+    ['i18n-en-maker', '?mode=maker&stage=config&lang=en', 1360, 860, null],
+    ['i18n-ja-export', '?mode=viewer&export=1&lang=ja', 1360, 860, null],
+    ['i18n-tw-keygen', '?mode=issuer&filled=1&lang=zh-TW', 1360, 860, null],
   ]
   const overflow = []
   for (const th of ['light', 'dark']) {
     for (const [name, qs, w, h, click] of list) {
       const p = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2 })
-      await p.goto(`http://localhost:4173/${qs}&theme=${th}`)
+      await p.goto(`http://localhost:4173/${qs}&theme=${th}${qs.includes("lang=") ? "" : "&lang=zh-CN"}`)
       await p.waitForTimeout(800)
       if (click) {
         await p.getByText('02-源代码').first().click().catch(() => {})
@@ -89,7 +92,7 @@ async function shots(browser) {
   }
   for (const [name, w, qs] of [['viewer-narrow', 420, 'mode=viewer'], ['maker-narrow', 420, 'mode=maker&stage=config']]) {
     const p = await browser.newPage({ viewport: { width: w, height: 860 }, deviceScaleFactor: 2 })
-    await p.goto(`http://localhost:4173/?${qs}&theme=light`)
+    await p.goto(`http://localhost:4173/?${qs}&theme=light&lang=zh-CN`)
     await p.waitForTimeout(2000)
     await p.screenshot({ path: join(out, `${name}-light.png`) })
     await p.close()

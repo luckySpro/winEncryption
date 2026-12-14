@@ -69,6 +69,12 @@ docs/mockups         界面效果图源文件
 | ![Excel](docs/screenshots/viewer-xlsx-light.png) | ![CSV](docs/screenshots/viewer-csv-dark.png) |
 | ![TIFF](docs/screenshots/viewer-tiff-light.png) | ![Word 深色](docs/screenshots/viewer-docx-dark.png) |
 
+多语言（简体中文、繁體中文、English、日本語，默认跟随系统，可在顶栏切换）：
+
+| English | 日本語 | 繁體中文 |
+| --- | --- | --- |
+| ![英文](docs/screenshots/i18n-en-maker-light.png) | ![日文](docs/screenshots/i18n-ja-export-light.png) | ![繁中](docs/screenshots/i18n-tw-keygen-dark.png) |
+
 窄窗口：![窄屏](docs/screenshots/viewer-narrow-light.png)
 
 | 制作 | 申请导出 |

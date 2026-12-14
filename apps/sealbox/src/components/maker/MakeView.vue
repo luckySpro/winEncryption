@@ -4,6 +4,7 @@ import { api, inTauri, type BuildProgress, type HistoryItem, type ScanView, type
 import { buildTree } from '../../lib/tree'
 import { humanSize } from '../../lib/format'
 import FileTree from '../FileTree.vue'
+import { t, tErr } from '../../lib/i18n'
 
 const emit = defineEmits<{ goSettings: []; built: [item: HistoryItem] }>()
 
@@ -52,14 +53,14 @@ async function load(path: string) {
   try {
     const s = await api.scan(path)
     if (s.kind === 'package') {
-      error.value = '这是一个交付包。要查看它，请使用左侧「打开交付包」。'
+      error.value = t('这是一个交付包。要查看它，请使用左侧「打开交付包」。')
       return
     }
     src.value = s
     title.value = s.name
     open.value = new Set(s.entries.filter((e) => e.dir && !e.path.includes('/')).slice(0, 1).map((e) => e.path))
   } catch (e) {
-    error.value = String(e).replace(/^Error: /, '')
+    error.value = tErr(e)
   } finally {
     scanning.value = false
   }
@@ -84,7 +85,7 @@ const eta = computed(() => {
   if (!p || !p.done || !started.value) return ''
   const el = (Date.now() - started.value) / 1000
   const left = (el / p.done) * (p.total - p.done)
-  return left > 1 ? `剩余约 ${left < 60 ? Math.ceil(left) + ' 秒' : Math.ceil(left / 60) + ' 分钟'}` : ''
+  return left > 1 ? (left < 60 ? t('剩余约 {n} 秒', { n: Math.ceil(left) }) : t('剩余约 {n} 分钟', { n: Math.ceil(left / 60) })) : ''
 })
 const canBuild = computed(() => !!src.value && !!settings.value?.issuerPub && !building.value && (!usePassword.value || password.value.length >= 4) && (!useExpiry.value || !!expiry.value) && !!targets.value.find((t) => t.id === target.value)?.available)
 
@@ -110,8 +111,8 @@ async function build() {
     )
     if (r) done.value = r
   } catch (e) {
-    const msg = String(e).replace(/^Error: /, '')
-    error.value = msg === '已取消' ? '' : msg
+    const msg = tErr(e)
+    error.value = msg === t('已取消') ? '' : msg
   } finally {
     building.value = false
     progress.value = null
@@ -122,26 +123,26 @@ async function build() {
 <template>
 <div>
   <div v-if="settings && !settings.issuerPub" class="note warn" style="margin-bottom: 16px">
-    ⚠ 还没有配置授权工具公钥，生成的交付包需要它才能在之后签发导出授权。
-    <a class="link" @click="emit('goSettings')">去设置</a>
+    {{ t('⚠ 还没有配置授权工具公钥，生成的交付包需要它才能在之后签发导出授权。') }}
+    <a class="link" @click="emit('goSettings')">{{ t('去设置') }}</a>
   </div>
 
   <template v-if="!src">
-    <h1>制作交付包</h1>
-    <p class="muted lead">把整个交付目录拖进来，生成一个只读、带水印、需要授权才能导出的可执行文件。</p>
+    <h1>{{ t('制作交付包') }}</h1>
+    <p class="muted lead">{{ t('把整个交付目录拖进来，生成一个只读、带水印、需要授权才能导出的可执行文件。') }}</p>
     <div class="drop" role="button" tabindex="0" @click="pick" @keydown.enter="pick">
       <div>
         <div class="big">⇩</div>
-        <h2>{{ scanning ? '正在扫描…' : '把交付目录拖到这里' }}</h2>
-        <p class="muted">也可以 <a class="link">选择文件夹…</a></p>
-        <div class="row tags"><span class="pill">PDF</span><span class="pill">Word</span><span class="pill">Excel</span><span class="pill">PPT</span><span class="pill">图片</span><span class="pill">音视频</span><span class="pill">代码</span></div>
+        <h2>{{ scanning ? t('正在扫描…') : t('把交付目录拖到这里') }}</h2>
+        <p class="muted">{{ t('也可以') }} <a class="link">{{ t('选择文件夹…') }}</a></p>
+        <div class="row tags"><span class="pill">PDF</span><span class="pill">Word</span><span class="pill">Excel</span><span class="pill">PPT</span><span class="pill">{{ t('图片') }}</span><span class="pill">{{ t('音视频') }}</span><span class="pill">{{ t('代码') }}</span></div>
       </div>
     </div>
     <div v-if="error" class="note danger" style="margin-top: 12px">⚠ {{ error }}</div>
     <div class="cards">
-      <div class="card"><h3>只读查看</h3><div class="muted">接收方双击就能浏览全部目录和文件，不需要授权码。</div></div>
-      <div class="card"><h3>全程水印</h3><div class="muted">每一页都叠加接收方名称、设备码和打开时间。</div></div>
-      <div class="card"><h3>导出需授权</h3><div class="muted">完整导出必须取得针对这台设备签发的授权码。</div></div>
+      <div class="card"><h3>{{ t('只读查看') }}</h3><div class="muted">{{ t('接收方双击就能浏览全部目录和文件，不需要授权码。') }}</div></div>
+      <div class="card"><h3>{{ t('全程水印') }}</h3><div class="muted">{{ t('每一页都叠加接收方名称、设备码和打开时间。') }}</div></div>
+      <div class="card"><h3>{{ t('导出需授权') }}</h3><div class="muted">{{ t('完整导出必须取得针对这台设备签发的授权码。') }}</div></div>
     </div>
   </template>
 
@@ -149,63 +150,62 @@ async function build() {
     <div class="row head">
       <div class="grow">
         <h1 class="title">{{ src.name }}</h1>
-        <div class="muted path" :title="src.path">{{ src.path }} · {{ src.files }} 个文件 · {{ humanSize(src.total) }}</div>
+        <div class="muted path" :title="src.path">{{ src.path }} · {{ t('{n} 个文件', { n: src.files }) }} · {{ humanSize(src.total) }}</div>
       </div>
-      <button class="btn" :disabled="building" @click="src = null; done = null">重新选择</button>
-      <button class="btn primary" :disabled="!canBuild" @click="build">生成交付包</button>
+      <button class="btn" :disabled="building" @click="src = null; done = null">{{ t('重新选择') }}</button>
+      <button class="btn primary" :disabled="!canBuild" @click="build">{{ t('生成交付包') }}</button>
     </div>
 
     <div v-if="done" class="note ok-note" style="margin-bottom: 16px">
-      ✓ 已生成「{{ done.title }}」· {{ humanSize(done.outputBytes) }}
+      {{ t('✓ 已生成「{title}」', { title: done.title }) }} · {{ humanSize(done.outputBytes) }}
       <span class="sp" />
-      <a class="link" @click="api.reveal(done.output)">在文件夹中显示</a>
+      <a class="link" @click="api.reveal(done.output)">{{ t('在文件夹中显示') }}</a>
     </div>
     <div v-if="error" class="note danger" style="margin-bottom: 16px">⚠ {{ error }}</div>
 
     <div v-if="progress" class="card prog-card">
-      <div class="row"><b>正在生成 · {{ targets.find((t) => t.id === target)?.label }}</b><span class="sp" /><span class="muted">{{ humanSize(progress.done) }} / {{ humanSize(progress.total) }} {{ eta && '· ' + eta }}</span></div>
+      <div class="row"><b>{{ t('正在生成 · {target}', { target: targets.find((x) => x.id === target)?.label ?? '' }) }}</b><span class="sp" /><span class="muted">{{ humanSize(progress.done) }} / {{ humanSize(progress.total) }} {{ eta && '· ' + eta }}</span></div>
       <div class="prog"><i :style="{ width: pct + '%' }" /></div>
       <div class="row">
-        <span class="muted cur">{{ progress.stage === 'finish' ? '正在写入目录清单…' : progress.current }}</span>
+        <span class="muted cur">{{ progress.stage === 'finish' ? t('正在写入目录清单…') : progress.current }}</span>
         <span class="sp" />
-        <button class="btn sm" @click="api.cancelBuild()">取消</button>
+        <button class="btn sm" @click="api.cancelBuild()">{{ t('取消') }}</button>
       </div>
     </div>
 
     <div class="split">
       <div class="card">
-        <div class="row" style="margin-bottom: 8px"><h3>内容</h3><span class="sp" /><span class="muted small">{{ src.dirs }} 个目录</span></div>
+        <div class="row" style="margin-bottom: 8px"><h3>{{ t('内容') }}</h3><span class="sp" /><span class="muted small">{{ t('{n} 个目录', { n: src.dirs }) }}</span></div>
         <div class="tree" role="tree">
           <FileTree v-for="c in tree!.children" :key="c.path" :node="c" :depth="0" :selected="-1" :open="open" @select="() => {}" @toggle="toggle" />
         </div>
-        <div v-if="src.exportOnly" class="note info" style="margin-top: 12px">ⓘ {{ src.exportOnly }} 个文件无法在应用内预览（如 dwg、psd、zip），它们只能在授权导出后使用。</div>
-        <div v-if="src.excluded.length" class="note warn" style="margin-top: 8px" :title="src.excluded.join('\n')">已排除 {{ src.excluded.length }} 项：{{ src.excluded.slice(0, 4).join('、') }}{{ src.excluded.length > 4 ? ' 等' : '' }}（可在设置中修改）</div>
-        <div v-if="src.skipped.length" class="note warn" style="margin-top: 8px" :title="src.skipped.join('\n')">已跳过 {{ src.skipped.length }} 个快捷方式或文件名不安全的条目。</div>
+        <div v-if="src.exportOnly" class="note info" style="margin-top: 12px">ⓘ {{ t('{n} 个文件无法在应用内预览（如 dwg、psd、zip），它们只能在授权导出后使用。', { n: src.exportOnly }) }}</div>
+        <div v-if="src.excluded.length" class="note warn" style="margin-top: 8px" :title="src.excluded.join('\n')">{{ t('已排除 {n} 项：{list}（可在设置中修改）', { n: src.excluded.length, list: src.excluded.slice(0, 4).join(', ') + (src.excluded.length > 4 ? ' …' : '') }) }}</div>
+        <div v-if="src.skipped.length" class="note warn" style="margin-top: 8px" :title="src.skipped.join('\n')">{{ t('已跳过 {n} 个快捷方式或文件名不安全的条目。', { n: src.skipped.length }) }}</div>
       </div>
 
       <div class="card form">
-        <h3>设置</h3>
-        <label class="f"><span>交付包名称</span><input v-model="title" class="input" maxlength="80" /></label>
-        <label class="f"><span>接收方</span><input v-model="recipient" class="input" placeholder="例如：华东设计院 · 王工" maxlength="80" /></label>
-        <label class="f"><span>水印文字</span><input v-model="watermark" class="input" /><small class="muted">可用 {recipient} 接收方、{device} 设备码、{time} 打开时间</small></label>
+        <h3>{{ t('设置') }}</h3>
+        <label class="f"><span>{{ t('交付包名称') }}</span><input v-model="title" class="input" maxlength="80" /></label>
+        <label class="f"><span>{{ t('接收方') }}</span><input v-model="recipient" class="input" :placeholder="t('例如：华东设计院 · 王工')" maxlength="80" /></label>
+        <label class="f"><span>{{ t('水印文字') }}</span><input v-model="watermark" class="input" /><small class="muted">{{ t('可用 {recipient} 接收方、{device} 设备码、{time} 打开时间') }}</small></label>
         <div class="f">
-          <span>目标平台</span>
+          <span>{{ t('目标平台') }}</span>
           <div class="seg">
-            <button v-for="t in targets" :key="t.id" :class="{ on: target === t.id }" :disabled="!t.available" :title="t.available ? '' : '缺少该平台的查看器模板'" @click="target = t.id">{{ t.label }}</button>
-            <button disabled title="macOS 交付包将在下一阶段（M4）支持">macOS</button>
+            <button v-for="tg in targets" :key="tg.id" :class="{ on: target === tg.id }" :disabled="!tg.available" :title="tg.available ? '' : t('缺少该平台的查看器模板')" @click="target = tg.id">{{ tg.label }}</button>
           </div>
         </div>
         <div class="toggle">
-          <div><b>查看密码</b><div class="muted small">打开交付包前需输入密码（至少 4 位）</div></div>
+          <div><b>{{ t('查看密码') }}</b><div class="muted small">{{ t('打开交付包前需输入密码（至少 4 位）') }}</div></div>
           <button class="sw" :class="{ on: usePassword }" role="switch" :aria-checked="usePassword" @click="usePassword = !usePassword" />
         </div>
-        <input v-if="usePassword" v-model="password" class="input" type="password" autocomplete="new-password" placeholder="查看密码" />
+        <input v-if="usePassword" v-model="password" class="input" type="password" autocomplete="new-password" :placeholder="t('查看密码')" />
         <div class="toggle">
-          <div><b>查看有效期</b><div class="muted small">到期后无法打开</div></div>
+          <div><b>{{ t('查看有效期') }}</b><div class="muted small">{{ t('到期后无法打开') }}</div></div>
           <button class="sw" :class="{ on: useExpiry }" role="switch" :aria-checked="useExpiry" @click="useExpiry = !useExpiry" />
         </div>
         <input v-if="useExpiry" v-model="expiry" class="input" type="date" />
-        <div class="note warn">⚠ 未配置代码签名。接收方首次打开需点「更多信息 → 仍要运行」。</div>
+        <div class="note warn">{{ t('⚠ 未配置代码签名。接收方首次打开需点「更多信息 → 仍要运行」。') }}</div>
       </div>
     </div>
   </template>

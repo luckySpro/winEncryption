@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { fileUrl } from './api'
 
 export const TEXT_LIMIT = 2 * 1024 * 1024
@@ -6,7 +7,7 @@ export const TEXT_LIMIT = 2 * 1024 * 1024
 export async function loadText(idx: number, size: number, limit = TEXT_LIMIT): Promise<{ text: string; truncated: boolean; encoding: string }> {
   const end = Math.min(size, limit) - 1
   const res = await fetch(fileUrl(idx), size > limit ? { headers: { Range: `bytes=0-${end}` } } : undefined)
-  if (!res.ok) throw new Error(`读取失败（${res.status}）`)
+  if (!res.ok) throw new Error(t('读取失败（{s}）', { s: res.status }))
   const buf = new Uint8Array(await res.arrayBuffer())
   const truncated = size > limit
   let encoding = 'utf-8'
@@ -27,9 +28,9 @@ export async function loadText(idx: number, size: number, limit = TEXT_LIMIT): P
 export const WHOLE_LIMIT = 256 * 1024 * 1024
 
 export async function loadWhole(idx: number, size: number): Promise<ArrayBuffer> {
-  if (size > WHOLE_LIMIT) throw new Error('文件超过 256 MB，无法在应用内预览，请申请完整导出')
+  if (size > WHOLE_LIMIT) throw new Error(t('文件超过 256 MB，无法在应用内预览，请申请完整导出'))
   const res = await fetch(fileUrl(idx))
-  if (!res.ok) throw new Error(`读取失败（${res.status}）`)
+  if (!res.ok) throw new Error(t('读取失败（{s}）', { s: res.status }))
   return res.arrayBuffer()
 }
 

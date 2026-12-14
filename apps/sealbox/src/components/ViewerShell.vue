@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LangSwitch from './LangSwitch.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import type { AppInfo, PackageView } from '../lib/api'
 import { buildTree, type Node } from '../lib/tree'
@@ -9,6 +10,7 @@ import FileTree from './FileTree.vue'
 import Watermark from './Watermark.vue'
 import PreviewHost from '../previews/PreviewHost.vue'
 import ExportDialog from './ExportDialog.vue'
+import { t } from '../lib/i18n'
 
 const props = defineProps<{ pkg: PackageView; info: AppInfo; canClose: boolean }>()
 const emit = defineEmits<{ close: [] }>()
@@ -68,35 +70,36 @@ const wmText = computed(() => {
   const d = now.value
   const time = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
   return (props.pkg.watermark || '{recipient} · {device} · {time}')
-    .replace('{recipient}', props.pkg.recipient || '未署名接收方')
+    .replace('{recipient}', props.pkg.recipient || t('未署名接收方'))
     .replace('{device}', props.pkg.device || props.info.device)
     .replace('{time}', time)
 })
 const folder = computed(() => {
   const p = entry.value?.path ?? ''
   const i = p.lastIndexOf('/')
-  return i < 0 ? '根目录' : p.slice(0, i)
+  return i < 0 ? t('根目录') : p.slice(0, i)
 })
 </script>
 
 <template>
   <div class="shell">
     <header class="top">
-      <button class="btn sm ghost narrow-only" aria-label="目录" @click="showSide = !showSide">☰</button>
+      <button class="btn sm ghost narrow-only" :aria-label="t('目录')" @click="showSide = !showSide">☰</button>
       <Brand />
       <span class="pill hide-n" :title="pkg.title">{{ pkg.title }}</span>
       <span class="sp" />
-      <span class="pill ok hide-n">✓ 清单已校验</span>
-      <span class="pill info">只读</span>
-      <button class="btn sm ghost" :title="theme === 'dark' ? '浅色' : '深色'" @click="toggleTheme">{{ theme === 'dark' ? '☀' : '☾' }}</button>
-      <button v-if="canClose" class="btn sm ghost" @click="emit('close')">关闭</button>
-      <button class="btn sm" @click="showExport = true">申请完整导出</button>
+      <span class="pill ok hide-n">{{ t('✓ 清单已校验') }}</span>
+      <span class="pill info hide-n">{{ t('只读') }}</span>
+      <LangSwitch />
+      <button class="btn sm ghost" :title="theme === 'dark' ? t('浅色') : t('深色')" @click="toggleTheme">{{ theme === 'dark' ? '☀' : '☾' }}</button>
+      <button v-if="canClose" class="btn sm ghost" @click="emit('close')">{{ t('关闭') }}</button>
+      <button class="btn sm" :title="t('申请完整导出')" @click="showExport = true"><span class="hide-n">{{ t('申请完整导出') }}</span><span class="narrow-only">⇩ {{ t('导出') }}</span></button>
     </header>
     <div class="body" :class="{ 'side-open': showSide }">
       <aside class="side">
-        <input v-model="query" class="input search" :placeholder="`搜索 ${pkg.fileCount} 个文件`" />
+        <input v-model="query" class="input search" :placeholder="t('搜索 {n} 个文件', { n: pkg.fileCount })" />
         <div v-if="query" class="results">
-          <div v-if="!results.length" class="muted empty">没有匹配的文件</div>
+          <div v-if="!results.length" class="muted empty">{{ t('没有匹配的文件') }}</div>
           <div
             v-for="r in results"
             :key="r.idx"
@@ -114,30 +117,30 @@ const folder = computed(() => {
       </aside>
       <section class="stage">
         <PreviewHost v-if="entry" :key="selected" :idx="selected" :entry="entry" />
-        <div v-else class="center muted">从左侧选择一个文件</div>
+        <div v-else class="center muted">{{ t('从左侧选择一个文件') }}</div>
         <Watermark :text="wmText" />
       </section>
       <aside class="details">
         <template v-if="entry">
-          <div class="sect">文件信息</div>
+          <div class="sect">{{ t('文件信息') }}</div>
           <dl class="kv">
-            <dt>名称</dt><dd>{{ entry.path.split('/').pop() }}</dd>
-            <dt>类型</dt><dd>{{ KIND_LABEL[kindOf(entry.path, entry.exportOnly)] }}</dd>
-            <dt>大小</dt><dd>{{ humanSize(entry.size) }}</dd>
-            <dt>修改</dt><dd>{{ fmtTime(entry.mtime) }}</dd>
-            <dt>位置</dt><dd>{{ folder }}</dd>
+            <dt>{{ t('名称') }}</dt><dd>{{ entry.path.split('/').pop() }}</dd>
+            <dt>{{ t('类型') }}</dt><dd>{{ t(KIND_LABEL[kindOf(entry.path, entry.exportOnly)]) }}</dd>
+            <dt>{{ t('大小') }}</dt><dd>{{ humanSize(entry.size) }}</dd>
+            <dt>{{ t('修改') }}</dt><dd>{{ fmtTime(entry.mtime) }}</dd>
+            <dt>{{ t('位置') }}</dt><dd>{{ folder }}</dd>
           </dl>
         </template>
-        <div class="sect">交付包</div>
+        <div class="sect">{{ t('交付包') }}</div>
         <dl class="kv">
-          <dt>名称</dt><dd>{{ pkg.title }}</dd>
-          <dt>接收方</dt><dd>{{ pkg.recipient || '—' }}</dd>
-          <dt>内容</dt><dd>{{ pkg.fileCount }} 个文件 · {{ humanSize(pkg.totalSize) }}</dd>
-          <dt>制作</dt><dd>{{ fmtTime(pkg.created) }}</dd>
-          <dt v-if="pkg.viewUntil">有效期</dt><dd v-if="pkg.viewUntil">{{ fmtTime(pkg.viewUntil) }}</dd>
-          <dt>本机</dt><dd>{{ pkg.device || info.device }}</dd>
+          <dt>{{ t('名称') }}</dt><dd>{{ pkg.title }}</dd>
+          <dt>{{ t('接收方') }}</dt><dd>{{ pkg.recipient || '—' }}</dd>
+          <dt>{{ t('内容') }}</dt><dd>{{ t('{n} 个文件', { n: pkg.fileCount }) }} · {{ humanSize(pkg.totalSize) }}</dd>
+          <dt>{{ t('制作') }}</dt><dd>{{ fmtTime(pkg.created) }}</dd>
+          <dt v-if="pkg.viewUntil">{{ t('有效期') }}</dt><dd v-if="pkg.viewUntil">{{ fmtTime(pkg.viewUntil) }}</dd>
+          <dt>{{ t('本机') }}</dt><dd>{{ pkg.device || info.device }}</dd>
         </dl>
-        <div class="note info" style="margin-top: 16px">ⓘ 本交付包只读。如需完整导出，请点击「申请完整导出」并联系交付方。</div>
+        <div class="note info" style="margin-top: 16px">{{ t('ⓘ 本交付包只读。如需完整导出，请点击「申请完整导出」并联系交付方。') }}</div>
       </aside>
     </div>
     <ExportDialog v-if="showExport" :pkg="pkg" @close="showExport = false" />

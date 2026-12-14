@@ -2,6 +2,7 @@
 // TIFF（含多页扫描件）：UTIF 解码到画布。
 import { nextTick, onMounted, ref } from 'vue'
 import { loadWhole } from '../../lib/text'
+import { t, tErr } from '../../lib/i18n'
 
 const MAX_PIXELS = 150_000_000
 const props = defineProps<{ idx: number; name: string; size: number }>()
@@ -18,13 +19,13 @@ onMounted(async () => {
     // 解码前宽高只在标签里：t256 = 宽，t257 = 高
     const dim = (d: Record<string, unknown>, t: string) => Number((d[t] as number[] | undefined)?.[0] ?? 0)
     const ifds = UTIF.decode(buf).filter((d) => dim(d, 't256') && dim(d, 't257'))
-    if (!ifds.length) throw new Error('没有可显示的页面')
+    if (!ifds.length) throw new Error(t('没有可显示的页面'))
     let total = 0
     const use = []
     for (const d of ifds) {
       const px = dim(d, 't256') * dim(d, 't257')
       if (total + px > MAX_PIXELS) {
-        note.value = `仅显示前 ${use.length} 页（共 ${ifds.length} 页）`
+        note.value = t('仅显示前 {a} 页（共 {b} 页）', { a: use.length, b: ifds.length })
         break
       }
       total += px
@@ -41,7 +42,7 @@ onMounted(async () => {
       c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(rgba), c.width, c.height), 0, 0)
     })
   } catch (e) {
-    error.value = '无法解析此 TIFF：' + String(e instanceof Error ? e.message : e)
+    error.value = t('无法解析此 TIFF：') + tErr(e)
   }
 })
 </script>
@@ -49,12 +50,12 @@ onMounted(async () => {
 <template>
   <div class="tb">
     <span class="t">{{ name }}</span><span class="sp" />
-    <span class="muted">{{ note || (pages.length > 1 ? pages.length + ' 页' : '') }}</span>
-    <button class="btn sm ghost" @click="fit = !fit">{{ fit ? '原始大小' : '适合窗口' }}</button>
+    <span class="muted">{{ note || (pages.length > 1 ? t('{n} 页', { n: pages.length }) : '') }}</span>
+    <button class="btn sm ghost" @click="fit = !fit">{{ fit ? t('原始大小') : t('适合窗口') }}</button>
   </div>
   <div class="pv tif" :class="{ fit }">
     <div v-if="error" class="center muted">{{ error }}</div>
-    <div v-else-if="!pages.length" class="center muted">正在解码…</div>
+    <div v-else-if="!pages.length" class="center muted">{{ t('正在解码…') }}</div>
     <canvas v-for="(_, i) in pages" :key="i" :ref="(el) => { if (el) canvases[i] = el as HTMLCanvasElement }" />
   </div>
 </template>
