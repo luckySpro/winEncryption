@@ -1,0 +1,17 @@
+[package]
+name = "seal-crypto"
+description = "云图SealBox 加密原语：分块 AEAD、密钥派生、导出密钥协商"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+chacha20poly1305.workspace = true
+x25519-dalek.workspace = true
+argon2.workspace = true
+hkdf.workspace = true
+sha2.workspace = true
+getrandom.workspace = true
+zeroize.workspace = true
+thiserror.workspace = true

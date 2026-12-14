@@ -1,0 +1,19 @@
+[package]
+name = "seal-format"
+description = "云图SealBox 容器格式：读写、定位、校验与导出"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+seal-crypto.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+zstd.workspace = true
+walkdir.workspace = true
+hex.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

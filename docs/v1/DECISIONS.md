@@ -33,3 +33,8 @@
 - 结论：pdf.js、docx-preview、ExcelJS、CodeMirror 6、markdown-it；PPTX 在 @aiden0z/pptx-renderer、pptxviewjs、pptx-glimpse 中实测后选一个。按需懒加载。
 - 原因：Dicky 要求轻量，不用重方案。
 - 放弃：LibreOffice/OnlyOffice/kkFileView 等需要本地或服务端重组件的方案；vue-office 自 2024-12 起少有更新，只作参考。
+
+## D8 导出密钥用 X25519 协商，制作端不持有任何私钥
+- 结论：制作端每次打包生成一次性 X25519 密钥，与授权工具公钥协商出 K_export，只把临时公钥写入包头，临时私钥用完即丢。包 ID = SHA-256(临时公钥) 前 16 字节。授权工具凭申请码里的临时公钥重新算出 K_export。
+- 原因：制作与查看一体后，制作端会装在很多同事电脑上；原计划 `HKDF(master, package_id)` 需要制作端持有主密钥，泄露面太大。
+- 放弃：制作端保存主密钥；制作端维护每个包的密钥数据库再同步给授权工具。
