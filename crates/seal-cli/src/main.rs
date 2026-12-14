@@ -67,6 +67,31 @@ enum Cmd {
         #[arg(long)]
         issuer_key: Option<PathBuf>,
     },
+    /// 生成本机针对该交付包的申请码
+    Request {
+        pkg: PathBuf,
+        #[arg(long)]
+        password: Option<String>,
+    },
+    /// 用授权工具私钥为申请码签发授权码（days=0 不过期）
+    License {
+        #[arg(long)]
+        issuer_key: PathBuf,
+        #[arg(long)]
+        request: String,
+        #[arg(long, default_value_t = 7)]
+        days: u32,
+    },
+    /// 用授权码在本机导出全部文件（与查看器「申请完整导出」相同的流程）
+    ExportLicensed {
+        pkg: PathBuf,
+        #[arg(short, long)]
+        out: PathBuf,
+        #[arg(long)]
+        license: String,
+        #[arg(long)]
+        password: Option<String>,
+    },
     /// 用授权工具私钥导出全部文件（开发测试用）
     Export {
         pkg: PathBuf,
@@ -89,6 +114,13 @@ fn hex32(s: &str) -> Result<[u8; 32], String> {
 fn load_issuer(p: &Path) -> Result<IssuerSecret, String> {
     let s = std::fs::read_to_string(p).map_err(|e| format!("读取私钥失败：{e}"))?;
     Ok(IssuerSecret::from_bytes(hex32(&s)?))
+}
+
+fn now() -> u32 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as u32)
+        .unwrap_or(0)
 }
 
 fn human(n: u64) -> String {
@@ -220,7 +252,7 @@ fn run(cli: Cli) -> Result<(), String> {
             password,
             issuer_key,
         } => {
-            let mut p = Package::open(&pkg, password.as_deref()).map_err(e)?;
+            let p = Package::open(&pkg, password.as_deref()).map_err(e)?;
             if let Some(k) = issuer_key {
                 p.unlock_export_with_issuer(&load_issuer(&k)?).map_err(e)?;
             }
@@ -237,13 +269,73 @@ fn run(cli: Cli) -> Result<(), String> {
             }
             println!("全部通过");
         }
+        Cmd::Request { pkg, password } => {
+            let p = Package::open(&pkg, password.as_deref()).map_err(e)?;
+            let fp = seal_device::fingerprint(&p.package_id()).map_err(|x| x.to_string())?;
+            let req = seal_license::Request {
+                epk: p.export_epk(),
+                fingerprint: fp,
+                device_pub: seal_device::device_public().map_err(|x| x.to_string())?,
+                time: now(),
+            };
+            eprintln!("设备码 {}", req.device_code());
+            println!("{}", req.encode());
+        }
+        Cmd::License {
+            issuer_key,
+            request,
+            days,
+        } => {
+            let req = seal_license::Request::decode(&request).map_err(|x| x.to_string())?;
+            let n = now();
+            let lic = seal_license::License::issue(
+                &load_issuer(&issuer_key)?,
+                &req,
+                n,
+                if days == 0 { 0 } else { n + days * 86_400 },
+            )
+            .map_err(|x| x.to_string())?;
+            eprintln!(
+                "包 ID {} · 设备码 {}",
+                hex::encode(req.package_id()),
+                req.device_code()
+            );
+            println!("{}", lic.encode());
+        }
+        Cmd::ExportLicensed {
+            pkg,
+            out,
+            license,
+            password,
+        } => {
+            let p = Package::open(&pkg, password.as_deref()).map_err(e)?;
+            let lic = seal_license::License::decode(&license).map_err(|x| x.to_string())?;
+            let fp = seal_device::fingerprint(&p.package_id()).map_err(|x| x.to_string())?;
+            let key = lic
+                .accept(
+                    &p.package_id(),
+                    &fp,
+                    &seal_device::device_secret().map_err(|x| x.to_string())?,
+                    now(),
+                )
+                .map_err(|x| x.to_string())?;
+            p.set_export_key(key)
+                .map_err(|_| "授权码与交付包不匹配".to_string())?;
+            let r = p.export_all(&out, &mut |_, _| true).map_err(e)?;
+            println!(
+                "已导出 {} 个文件、{} 个目录，共 {}，全部通过 SHA-256 校验",
+                r.files,
+                r.dirs,
+                human(r.bytes)
+            );
+        }
         Cmd::Export {
             pkg,
             out,
             issuer_key,
             password,
         } => {
-            let mut p = Package::open(&pkg, password.as_deref()).map_err(e)?;
+            let p = Package::open(&pkg, password.as_deref()).map_err(e)?;
             p.unlock_export_with_issuer(&load_issuer(&issuer_key)?)
                 .map_err(e)?;
             let r = p.export_all(&out, &mut |_, _| true).map_err(e)?;

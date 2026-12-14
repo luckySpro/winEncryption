@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"授权工具主窗口：只开放应用自身命令","local":true,"windows":["main"],"permissions":["core:default"]}}

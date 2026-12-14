@@ -11,7 +11,9 @@
 | M0 计划与效果图 | 完成，效果图待确认 |
 | M1 核心库与命令行 | 完成 |
 | M2 查看模式（Tauri 2 + Vue 3） | 完成：目录树、PDF/图片/音视频/代码/Markdown 预览、水印、截屏屏蔽、无界面自检 |
-| M3–M7 制作端、macOS、授权、Office 预览、发布 | 未开始 |
+| M3 制作模式 | 完成：拖入目录、设置、生成进度与取消、历史记录 |
+| M5 导出授权 | 完成：设备指纹/设备密钥、申请码/授权码、授权工具、按目录导出并校验 |
+| M4 macOS 交付包、M6 Office 预览、M7 发布 | 未开始 |
 
 ## 命令行（开发与自动化用）
 
@@ -24,6 +26,9 @@ seal ls 交付包.exe                          # 列目录
 seal cat 交付包.exe 文档/说明.md             # 读取可预览文件
 seal verify 交付包.exe [--issuer-key issuer.key]
 seal export 交付包.exe -o ./导出 --issuer-key issuer.key
+seal request 交付包.exe                      # 本机申请码
+seal license --issuer-key issuer.key --request SBX1-… --days 7
+seal export-licensed 交付包.exe -o ./导出 --license SBL1-…
 ```
 
 ## 目录
@@ -53,7 +58,10 @@ docs/mockups         界面效果图源文件
 
 窄窗口：![窄屏](docs/screenshots/viewer-narrow-light.png)
 
-制作端、申请导出、授权工具目前为效果图，见 [docs/screenshots/mockups](docs/screenshots/mockups)。
+| 制作 | 申请导出 |
+| --- | --- |
+| ![制作](docs/screenshots/maker-config-light.png) | ![申请导出](docs/screenshots/viewer-export-done-light.png) |
+| ![授权工具](docs/screenshots/keygen-issue-dark.png) | ![签发记录](docs/screenshots/keygen-log-light.png) |
 
 ## 开发
 

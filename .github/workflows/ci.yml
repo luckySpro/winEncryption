@@ -57,6 +57,12 @@ jobs:
           ./target/release/seal$EXT info "交付包$EXT"
           ./"交付包$EXT" --sealbox-self-check | tee check.json
           grep -q '"ok":true' check.json
+          # 授权导出全流程：申请码 → 授权码 → 本机导出；换设备密钥必须被拒绝
+          REQ=$(./target/release/seal$EXT request "交付包$EXT")
+          LIC=$(./target/release/seal$EXT license --issuer-key issuer.key --request "$REQ" --days 1)
+          ./target/release/seal$EXT export-licensed "交付包$EXT" -o out --license "$LIC"
+          cmp demo/文档/图纸.dwg out/文档/图纸.dwg
+          if SEALBOX_DEVICE_DIR="$RUNNER_TEMP/other-device" ./target/release/seal$EXT export-licensed "交付包$EXT" -o out2 --license "$LIC"; then echo "其他设备不应能导出"; exit 1; fi
           ls -la "target/release/sealbox$EXT" "交付包$EXT"
       - uses: actions/upload-artifact@v4
         with:

@@ -4,6 +4,7 @@
 //! - 带数据：锁定的查看模式，只能浏览、预览、申请导出。
 //! - 不带数据：制作模式（需要 `maker` 特性）；交付包里的「仅查看」版本没有这个模式。
 
+mod export;
 mod protocol;
 
 use std::path::PathBuf;
@@ -78,6 +79,9 @@ struct EntryView {
 #[serde(rename_all = "camelCase")]
 struct PackageView {
     package_id: String,
+    /// 本机针对这个交付包的设备短码（与申请码、授权工具中显示的一致）。
+    device: String,
+    export_unlocked: bool,
     title: String,
     recipient: String,
     watermark: String,
@@ -152,8 +156,13 @@ async fn unlock(
             return Err("交付包已超过查看有效期，请联系交付方".into());
         }
     }
+    let device = seal_device::fingerprint(&pkg.package_id())
+        .map(|fp| seal_license::device_code(&fp))
+        .unwrap_or_else(|_| state.device.clone());
     let view = PackageView {
         package_id: hex::encode(pkg.package_id()),
+        device,
+        export_unlocked: false,
         title: m.title.clone(),
         recipient: m.recipient.clone(),
         watermark: m.watermark.clone(),
@@ -259,6 +268,7 @@ pub fn run() {
     let viewer = state.mode == Mode::Viewer;
     let builder = tauri::Builder::default()
         .manage(state)
+        .manage(export::ExportState::default())
         .register_asynchronous_uri_scheme_protocol("seal", protocol::handle)
         .setup(move |app| {
             if viewer {
@@ -273,6 +283,11 @@ pub fn run() {
             .invoke_handler(tauri::generate_handler![
                 app_info,
                 unlock,
+                export::export_request,
+                export::export_unlock,
+                export::export_all,
+                export::export_cancel,
+                export::reveal_dir,
                 maker::open_package,
                 maker::close_package,
                 maker::maker_settings,
@@ -287,7 +302,15 @@ pub fn run() {
                 maker::reveal,
             ]);
     #[cfg(not(feature = "maker"))]
-    let builder = builder.invoke_handler(tauri::generate_handler![app_info, unlock]);
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        app_info,
+        unlock,
+        export::export_request,
+        export::export_unlock,
+        export::export_all,
+        export::export_cancel,
+        export::reveal_dir,
+    ]);
     builder
         .run(tauri::generate_context!())
         .expect("启动云图SealBox 失败");

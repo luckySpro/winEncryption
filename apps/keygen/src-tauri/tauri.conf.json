@@ -1,0 +1,32 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "云图SealBox 授权工具",
+  "mainBinaryName": "sealbox-keygen",
+  "version": "0.1.0",
+  "identifier": "com.mjgroup.yuntu.sealbox.keygen",
+  "build": {
+    "beforeDevCommand": "pnpm --dir ../sealbox dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm --dir ../sealbox build",
+    "frontendDist": "../../sealbox/dist"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      { "label": "main", "title": "云图SealBox 授权工具", "width": 1100, "height": 760, "minWidth": 720, "minHeight": 520, "dragDropEnabled": false }
+    ],
+    "security": {
+      "csp": "default-src 'self' ipc: http://ipc.localhost; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "dmg", "app"],
+    "publisher": "M&J Group",
+    "copyright": "© M&J Group",
+    "category": "Productivity",
+    "shortDescription": "云图SealBox 导出授权签发工具",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "windows": { "nsis": { "languages": ["SimpChinese", "TradChinese", "English", "Japanese"] } }
+  }
+}

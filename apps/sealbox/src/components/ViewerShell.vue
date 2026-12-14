@@ -8,6 +8,7 @@ import Brand from './Brand.vue'
 import FileTree from './FileTree.vue'
 import Watermark from './Watermark.vue'
 import PreviewHost from '../previews/PreviewHost.vue'
+import ExportDialog from './ExportDialog.vue'
 
 const props = defineProps<{ pkg: PackageView; info: AppInfo; canClose: boolean }>()
 const emit = defineEmits<{ close: [] }>()
@@ -17,6 +18,7 @@ const open = ref(new Set<string>(tree.value.children.filter((c) => c.dir).slice(
 const selected = ref(-1)
 const query = ref('')
 const showSide = ref(true)
+const showExport = ref(!!new URLSearchParams(location.search).get('export'))
 const now = ref(new Date())
 let timer = 0
 
@@ -67,7 +69,7 @@ const wmText = computed(() => {
   const time = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
   return (props.pkg.watermark || '{recipient} · {device} · {time}')
     .replace('{recipient}', props.pkg.recipient || '未署名接收方')
-    .replace('{device}', props.info.device)
+    .replace('{device}', props.pkg.device || props.info.device)
     .replace('{time}', time)
 })
 const folder = computed(() => {
@@ -88,7 +90,7 @@ const folder = computed(() => {
       <span class="pill info">只读</span>
       <button class="btn sm ghost" :title="theme === 'dark' ? '浅色' : '深色'" @click="toggleTheme">{{ theme === 'dark' ? '☀' : '☾' }}</button>
       <button v-if="canClose" class="btn sm ghost" @click="emit('close')">关闭</button>
-      <button class="btn sm" disabled title="完整导出授权将在 M5 接入">申请完整导出</button>
+      <button class="btn sm" @click="showExport = true">申请完整导出</button>
     </header>
     <div class="body" :class="{ 'side-open': showSide }">
       <aside class="side">
@@ -133,11 +135,12 @@ const folder = computed(() => {
           <dt>内容</dt><dd>{{ pkg.fileCount }} 个文件 · {{ humanSize(pkg.totalSize) }}</dd>
           <dt>制作</dt><dd>{{ fmtTime(pkg.created) }}</dd>
           <dt v-if="pkg.viewUntil">有效期</dt><dd v-if="pkg.viewUntil">{{ fmtTime(pkg.viewUntil) }}</dd>
-          <dt>本机</dt><dd>{{ info.device }}</dd>
+          <dt>本机</dt><dd>{{ pkg.device || info.device }}</dd>
         </dl>
         <div class="note info" style="margin-top: 16px">ⓘ 本交付包只读。如需完整导出，请点击「申请完整导出」并联系交付方。</div>
       </aside>
     </div>
+    <ExportDialog v-if="showExport" :pkg="pkg" @close="showExport = false" />
   </div>
 </template>
 

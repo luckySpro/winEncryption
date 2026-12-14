@@ -1,7 +1,7 @@
 use std::fs::{self, File};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, RwLock};
 
 use seal_crypto::{open, sha256, IssuerSecret, Key, Sha256State};
 
@@ -25,7 +25,7 @@ pub struct Package {
     header: Header,
     manifest: Manifest,
     view_key: Key,
-    export_key: Option<Key>,
+    export_key: RwLock<Option<Key>>,
 }
 
 #[derive(Debug, Default, Clone)]
@@ -106,7 +106,7 @@ impl Package {
             header,
             manifest,
             view_key,
-            export_key: None,
+            export_key: RwLock::new(None),
         })
     }
 
@@ -121,11 +121,19 @@ impl Package {
         self.header.export_epk
     }
     pub fn has_export_key(&self) -> bool {
-        self.export_key.is_some()
+        self.export_key
+            .read()
+            .unwrap_or_else(|p| p.into_inner())
+            .is_some()
     }
 
     /// 设置导出密钥（来自授权码）。先用一个导出类文件试解，确认密钥正确。
-    pub fn set_export_key(&mut self, key: Key) -> Result<(), FormatError> {
+    pub fn set_export_key(&self, key: Key) -> Result<(), FormatError> {
+        if !self.manifest.export_check.is_empty()
+            && hex::encode(seal_crypto::export_check(&key)) != self.manifest.export_check
+        {
+            return Err(FormatError::Crypto(seal_crypto::CryptoError::Auth));
+        }
         if let Some((idx, e)) = self
             .manifest
             .entries
@@ -135,12 +143,12 @@ impl Package {
         {
             self.decrypt_chunk(idx, e, 0, &key)?;
         }
-        self.export_key = Some(key);
+        *self.export_key.write().unwrap_or_else(|p| p.into_inner()) = Some(key);
         Ok(())
     }
 
     /// 仅测试与授权工具使用：直接用授权工具私钥算出导出密钥。
-    pub fn unlock_export_with_issuer(&mut self, issuer: &IssuerSecret) -> Result<(), FormatError> {
+    pub fn unlock_export_with_issuer(&self, issuer: &IssuerSecret) -> Result<(), FormatError> {
         let k = issuer.export_key(&self.header.export_epk)?;
         self.set_export_key(k)
     }
@@ -149,10 +157,15 @@ impl Package {
         self.manifest.entries.iter().position(|e| e.path == path)
     }
 
-    fn key_for(&self, e: &Entry) -> Result<&Key, FormatError> {
+    fn key_for(&self, e: &Entry) -> Result<Key, FormatError> {
         match e.class {
-            KeyClass::View => Ok(&self.view_key),
-            KeyClass::Export => self.export_key.as_ref().ok_or(FormatError::NeedExportKey),
+            KeyClass::View => Ok(self.view_key.clone()),
+            KeyClass::Export => self
+                .export_key
+                .read()
+                .unwrap_or_else(|p| p.into_inner())
+                .clone()
+                .ok_or(FormatError::NeedExportKey),
         }
     }
 
@@ -207,7 +220,7 @@ impl Package {
         let cs = self.header.chunk_size as u64;
         let mut out = Vec::with_capacity((end - offset) as usize);
         for ci in (offset / cs)..=((end - 1) / cs) {
-            let plain = self.decrypt_chunk(idx, e, ci as usize, key)?;
+            let plain = self.decrypt_chunk(idx, e, ci as usize, &key)?;
             let cstart = ci * cs;
             let a = offset.max(cstart) - cstart;
             let b = end.min(cstart + plain.len() as u64) - cstart;
@@ -225,7 +238,7 @@ impl Package {
         let key = self.key_for(e)?;
         let mut h = Sha256State::new();
         for ci in 0..e.chunks.len() {
-            let p = self.decrypt_chunk(idx, e, ci, key)?;
+            let p = self.decrypt_chunk(idx, e, ci, &key)?;
             h.update(&p);
             sink(&p)?;
         }
@@ -239,7 +252,7 @@ impl Package {
             if e.kind != EntryKind::File {
                 continue;
             }
-            if e.class == KeyClass::Export && self.export_key.is_none() {
+            if e.class == KeyClass::Export && !self.has_export_key() {
                 r.skipped_export_only += 1;
                 continue;
             }
@@ -260,7 +273,7 @@ impl Package {
         dest: &Path,
         progress: &mut dyn FnMut(&str, u64) -> bool,
     ) -> Result<ExportReport, FormatError> {
-        if self.export_key.is_none() {
+        if !self.has_export_key() {
             return Err(FormatError::NeedExportKey);
         }
         fs::create_dir_all(dest)?;

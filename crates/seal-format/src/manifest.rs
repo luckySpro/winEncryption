@@ -63,6 +63,9 @@ pub struct Manifest {
     /// 可选查看有效期（Unix 秒）。
     #[serde(default)]
     pub view_until: Option<i64>,
+    /// 导出密钥校验值（十六进制），见 `seal_crypto::export_check`。
+    #[serde(default)]
+    pub export_check: String,
     pub entries: Vec<Entry>,
 }
 

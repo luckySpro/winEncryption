@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { api, type AppInfo, type PackageView } from './lib/api'
 import ViewerShell from './components/ViewerShell.vue'
 import Maker from './components/Maker.vue'
+import IssuerApp from './components/issuer/IssuerApp.vue'
 import PasswordGate from './components/PasswordGate.vue'
 
 const info = ref<AppInfo | null>(null)
@@ -54,6 +55,7 @@ onMounted(refresh)
       <p class="muted">这个文件没有找到加密数据，可能在传输中被截断或改动。请向交付方重新获取。</p>
     </div>
   </div>
+  <IssuerApp v-else-if="info.mode === 'issuer'" :info="info" />
   <ViewerShell
     v-else-if="pkg"
     :pkg="pkg"

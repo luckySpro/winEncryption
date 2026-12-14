@@ -1,12 +1,12 @@
 // 与 Rust 端通信。在普通浏览器中（vite dev/preview、截图）使用演示数据。
 
-export type Mode = 'viewer' | 'maker' | 'broken'
+export type Mode = 'viewer' | 'maker' | 'broken' | 'issuer'
 
 export interface SourceView { path: string; packageId: string; needsPassword: boolean }
 export interface AppInfo { mode: Mode; maker: boolean; version: string; device: string; source: SourceView | null }
 export interface EntryView { path: string; dir: boolean; size: number; mtime: number; exportOnly: boolean }
 export interface PackageView {
-  packageId: string; title: string; recipient: string; watermark: string
+  packageId: string; device: string; exportUnlocked: boolean; title: string; recipient: string; watermark: string
   created: number; viewUntil: number | null; fileCount: number; totalSize: number; entries: EntryView[]
 }
 
@@ -19,6 +19,16 @@ export interface Target { id: string; label: string; ext: string; available: boo
 export interface BuildRequest { source: string; title: string; recipient: string; watermark: string; password: string | null; viewUntil: number | null; target: string }
 export interface BuildProgress { stage: 'scan' | 'encrypt' | 'finish'; done: number; total: number; current: string }
 export interface HistoryItem { time: number; title: string; recipient: string; packageId: string; output: string; target: string; files: number; plainBytes: number; outputBytes: number; password: boolean }
+
+export interface RequestView { code: string; device: string }
+export interface LicenseView { issued: number; expires: number }
+export interface ExportProgress { done: number; total: number; current: string }
+export interface ExportResult { dir: string; files: number; bytes: number }
+
+export interface IssuerStatus { configured: boolean; unlocked: boolean; publicKey: string; created: number; lockIn: number }
+export interface RequestInfo { packageId: string; device: string; time: number }
+export interface Issued { license: string; device: string; expires: number }
+export interface IssuedItem { time: number; packageId: string; device: string; expires: number; note: string; license: string }
 
 export const inTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 
@@ -56,6 +66,34 @@ export const api = {
   cancelBuild: (): Promise<void> => (inTauri ? invoke('cancel_build') : Promise.resolve()),
   history: (): Promise<HistoryItem[]> => (inTauri ? invoke('history') : mock.history()),
   reveal: (path: string): Promise<void> => (inTauri ? invoke('reveal', { path }) : Promise.resolve()),
+  exportRequest: (): Promise<RequestView> => (inTauri ? invoke('export_request') : Promise.resolve({ code: 'SBX1-NVTQK-2QM9W-XDH4T-ZPL8C-JN2RV-E6YB3-KAQ7M-F0TUS-AVR3Q-LMZ4D-HXW2P-C7NKE-B5YTG-QJ3MS-RV6LZ-UA2XP-F9KDT-W4NHE-C8QJM-ZR5VB-LT3YA-PX6KG', device: '7F3A-K2' })),
+  exportUnlock: (code: string): Promise<LicenseView> => (inTauri ? invoke('export_unlock', { code }) : code.trim() ? Promise.resolve({ issued: 1797225960, expires: 1797830760 }) : Promise.reject(new Error('代码格式不正确，请完整复制后再粘贴'))),
+  async exportAll(onProgress: (p: ExportProgress) => void): Promise<ExportResult | null> {
+    if (!inTauri) {
+      onProgress({ done: 820_000_000, total: 1_954_000_000, current: '02-源代码/gateway/main.rs' })
+      return q.get('exported') ? { dir: 'D:\\导出\\二期交付-华东项目', files: 486, bytes: 1_954_000_000 } : new Promise(() => {})
+    }
+    const { Channel } = await import('@tauri-apps/api/core')
+    const ch = new Channel<ExportProgress>()
+    ch.onmessage = onProgress
+    return invoke('export_all', { onProgress: ch })
+  },
+  exportCancel: (): Promise<void> => (inTauri ? invoke('export_cancel') : Promise.resolve()),
+  revealDir: (path: string): Promise<void> => (inTauri ? invoke('reveal_dir', { path }) : Promise.resolve()),
+  issuer: {
+    status: (): Promise<IssuerStatus> => (inTauri ? invoke('status') : Promise.resolve({ configured: q.get('kg') !== 'new', unlocked: !q.get('kg'), publicKey: '3b6a27bcceb6a42d62a3a8d02a6f0d73a27f3c2a1f0e5e3a7f1b2c3d4e5f6a7b', created: 1796000000, lockIn: 900 })),
+    setup: (passphrase: string, imp: boolean): Promise<IssuerStatus | null> => (inTauri ? invoke('setup', { passphrase, import: imp }) : Promise.resolve(null)),
+    unlock: (passphrase: string): Promise<IssuerStatus> => (inTauri ? invoke('unlock', { passphrase }) : Promise.reject(new Error('口令不正确'))),
+    lock: (): Promise<IssuerStatus> => (inTauri ? invoke('lock') : Promise.reject(new Error('demo'))),
+    parseRequest: (code: string): Promise<RequestInfo> => (inTauri ? invoke('parse_request', { code }) : Promise.resolve({ packageId: '80ab16bd55164e7170e37d35fca5b5be', device: '7F3A-K2', time: 1797225600 })),
+    issue: (code: string, days: number, note: string): Promise<Issued> => (inTauri ? invoke('issue', { code, days, note }) : Promise.resolve({ license: 'SBL1-QK3M8-ZPAT7-XV2NH-CWJ4R-LD9EY-B6SF7-GUMC5-KXR8P-HA2TV-N7QJE-3WPZ4-L6KDB-RT5MA-YQ2XC-V8NJH-E4WPL-K7SDG-M3ZBF-Q9TXA-H5RVC-NJ2LE-W6YKP-D8MZT-QA3GB-XS7VH-R4NCJ-L2EPW-Y9KTM-F5QDA-ZBG7X-HN3RV-C6JLS-P8EWT-K4MQY-A2DZG-X7BVN', device: '7F3A-K2', expires: 1797830760 })),
+    log: (): Promise<IssuedItem[]> => (inTauri ? invoke('issued_log') : Promise.resolve([
+      { time: 1797225960, packageId: '80ab16bd55164e7170e37d35fca5b5be', device: '7F3A-K2', expires: 1797830760, note: '二期验收后正式移交', license: '' },
+      { time: 1796791920, packageId: 'c21d8m0a93f1e6b2d4c57a8e9f0b1c2d', device: 'C21D-8M', expires: 0, note: '一期补充资料', license: '' },
+    ])),
+    exportLog: (): Promise<string | null> => (inTauri ? invoke('export_log') : Promise.resolve(null)),
+    backup: (): Promise<string | null> => (inTauri ? invoke('backup') : Promise.resolve(null)),
+  },
   async onFileDrop(cb: (paths: string[]) => void): Promise<() => void> {
     if (!inTauri) return () => {}
     const { getCurrentWebview } = await import('@tauri-apps/api/webview')
@@ -94,15 +132,15 @@ const mock = {
   async appInfo(): Promise<AppInfo> {
     const mode = (q.get('mode') as Mode) || 'viewer'
     return {
-      mode, maker: mode !== 'viewer', version: '0.1.0', device: '7F3A-K2',
-      source: mode === 'viewer' || q.get('open') ? { path: '二期交付-华东项目.exe', packageId: 'demo', needsPassword: q.get('pw') === '1' } : null,
+      mode, maker: mode === 'maker', version: '0.1.0', device: '7F3A-K2',
+      source: mode === 'viewer' || (mode === 'maker' && q.get('open')) ? { path: '二期交付-华东项目.exe', packageId: 'demo', needsPassword: q.get('pw') === '1' } : null,
     }
   },
   async unlock(password?: string): Promise<PackageView> {
     if (q.get('pw') === '1' && password !== '123456') throw new Error('密码不正确')
     const entries = DEMO.map(([path, size]) => ({ path, dir: size === 0, size, mtime: 1796884320, exportOnly: path.endsWith('.dwg') }))
     return {
-      packageId: '80ab16bd55164e7170e37d35fca5b5be', title: '二期交付-华东项目', recipient: '华东设计院 · 王工',
+      packageId: '80ab16bd55164e7170e37d35fca5b5be', device: '7F3A-K2', exportUnlocked: false, title: '二期交付-华东项目', recipient: '华东设计院 · 王工',
       watermark: '{recipient} · {device} · {time}', created: 1797225960, viewUntil: null,
       fileCount: entries.filter((e) => !e.dir).length, totalSize: entries.reduce((a, e) => a + e.size, 0), entries,
     }

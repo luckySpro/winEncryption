@@ -392,6 +392,7 @@ fn pack_inner(
         watermark: opts.watermark.clone(),
         created: unix_secs(SystemTime::now()),
         view_until: opts.view_until,
+        export_check: hex::encode(seal_crypto::export_check(&export_key)),
         entries,
     };
     let json =

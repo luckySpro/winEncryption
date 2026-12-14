@@ -1,0 +1,26 @@
+[package]
+name = "sealbox-keygen"
+description = "云图SealBox 授权工具：保管授权密钥，为申请码签发导出授权"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[lib]
+name = "sealbox_keygen_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "tokio"] }
+serde.workspace = true
+serde_json.workspace = true
+hex.workspace = true
+seal-crypto.workspace = true
+seal-license.workspace = true
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]

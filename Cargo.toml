@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/seal-crypto", "crates/seal-format", "crates/seal-cli", "apps/sealbox/src-tauri"]
+members = ["crates/seal-crypto", "crates/seal-format", "crates/seal-license", "crates/seal-device", "crates/seal-cli", "apps/sealbox/src-tauri", "apps/keygen/src-tauri"]
 
 [workspace.package]
 version = "0.1.0"
@@ -27,6 +27,8 @@ hex = "0.4"
 tempfile = "3"
 seal-crypto = { path = "crates/seal-crypto" }
 seal-format = { path = "crates/seal-format" }
+seal-license = { path = "crates/seal-license" }
+seal-device = { path = "crates/seal-device" }
 
 [profile.release]
 lto = true

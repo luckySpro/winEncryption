@@ -57,7 +57,7 @@ fn build(
 fn roundtrip_view_and_export() {
     let t = tempfile::tempdir().unwrap();
     let (out, issuer) = build(t.path(), None, None);
-    let mut p = Package::open(&out, None).unwrap();
+    let p = Package::open(&out, None).unwrap();
     let m = p.manifest();
     assert_eq!(m.title, "测试交付");
     assert!(
@@ -199,7 +199,7 @@ fn tamper_is_detected() {
         fs::write(&path, &b).unwrap();
         let detected = match Package::open(&path, None) {
             Err(_) => true,
-            Ok(mut p) => {
+            Ok(p) => {
                 p.unlock_export_with_issuer(&issuer).is_err() || !p.verify().failures.is_empty()
             }
         };

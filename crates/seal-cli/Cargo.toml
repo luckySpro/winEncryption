@@ -13,6 +13,8 @@ path = "src/main.rs"
 [dependencies]
 seal-format.workspace = true
 seal-crypto.workspace = true
+seal-license.workspace = true
+seal-device.workspace = true
 clap.workspace = true
 hex.workspace = true
 

@@ -1,0 +1,12 @@
+[package]
+name = "seal-license"
+description = "云图SealBox 申请码与授权码"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+seal-crypto.workspace = true
+thiserror.workspace = true
+data-encoding = "2"

@@ -252,6 +252,27 @@ pub fn new_export_key(issuer_pub: &[u8; 32]) -> Result<(Key, [u8; 32]), CryptoEr
     Ok((derive_export(shared.as_bytes(), &eph_pub), eph_pub))
 }
 
+/// 通用 X25519：由私钥求公钥。
+pub fn x25519_public(secret: &[u8; 32]) -> [u8; 32] {
+    PublicKey::from(&StaticSecret::from(*secret)).to_bytes()
+}
+
+/// 通用 X25519 密钥协商，拒绝低阶点。
+pub fn x25519(secret: &[u8; 32], peer: &[u8; 32]) -> Result<[u8; 32], CryptoError> {
+    let shared = StaticSecret::from(*secret).diffie_hellman(&PublicKey::from(*peer));
+    if !shared.was_contributory() {
+        return Err(CryptoError::Param);
+    }
+    Ok(*shared.as_bytes())
+}
+
+/// 导出密钥校验值：写入目录清单，用于确认授权码给出的导出密钥正确。
+pub fn export_check(k: &Key) -> [u8; 16] {
+    hkdf32(&k.0, b"yuntu-sealbox", b"export-check").0[..16]
+        .try_into()
+        .unwrap()
+}
+
 /// 包 ID 由临时公钥决定，申请码里只需带临时公钥。
 pub fn package_id_from(ephemeral_pub: &[u8; 32]) -> [u8; 16] {
     let h = sha256(ephemeral_pub);
