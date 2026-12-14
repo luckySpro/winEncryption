@@ -15,7 +15,7 @@
 | M5 导出授权 | 完成：设备指纹/设备密钥、申请码/授权码、授权工具、按目录导出并校验 |
 | M4 macOS 交付包 | 完成：通用二进制 `.app`（ad-hoc 签名，任何系统上都能生成），输出 zip |
 | M6 Office 预览与加固 | 完成：Word（docx-preview）、Excel（ExcelJS）、PowerPoint（pptx-renderer）、CSV/TSV、多页 TIFF；有效期防时钟回拨 |
-| M7 四语言、强制升级、安装包与发布 | 未开始 |
+| M7 四语言、强制升级、安装包与发布 | 完成：四语言；强制升级在真实 AppImage 中走通「0.1.0 → 强制弹窗 → 下载验签 → 安装 → 重启为 0.1.1」；Release 工作流（草稿） |
 
 ## 命令行（开发与自动化用）
 
@@ -81,6 +81,23 @@ docs/mockups         界面效果图源文件
 | --- | --- |
 | ![制作](docs/screenshots/maker-config-light.png) | ![申请导出](docs/screenshots/viewer-export-done-light.png) |
 | ![授权工具](docs/screenshots/keygen-issue-dark.png) | ![签发记录](docs/screenshots/keygen-log-light.png) |
+
+强制升级演练（真实 AppImage，真实签名密钥，本地 HTTPS 升级源）：
+
+| 0.1.0 启动后强制升级 | 篡改的升级包被拒绝 | 重启后为 0.1.1 |
+| --- | --- | --- |
+| ![强制升级](docs/screenshots/real-upgrade-required.png) | ![篡改被拒](docs/screenshots/real-upgrade-tampered.png) | ![升级完成](docs/screenshots/real-upgrade-done.png) |
+
+## 发布与升级
+
+1. 仓库 Settings → Secrets → Actions 添加 `TAURI_SIGNING_PRIVATE_KEY`（私钥文件内容）与 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`。未添加时照常出安装包，但不带升级包，已安装的客户端收不到升级。
+2. Actions → **Release** → Run workflow，填版本号（如 `0.2.0`）：
+   - `force`：勾选后最低版本 = 本次版本，所有旧版启动即弹出不可关闭的升级窗口；不勾选时最低版本取 `update-policy.json`。
+   - `publish`：不勾选只生成草稿 Release，核对附件后在 GitHub 上手动公开。
+3. 产物：制作端与授权工具的 Windows 安装包（`-setup.exe`）、macOS（`.dmg`，通用二进制）、Linux（`.AppImage` / `.deb`），以及 `latest.json`、`latest-keygen.json`、`policy.json(.sig)`、`SHA256SUMS.txt`。安装包内带三个平台的「仅查看」模板。
+4. 客户端先访问 `github.com/luckySpro/winEncryption/releases/latest/download/`，失败再走 gh-proxy 镜像；策略与升级包都要通过签名校验。撤销强制只能发布更高版本，不删 Release。
+
+没有代码签名：Windows 首次运行会出现 SmartScreen 提示（更多信息 → 仍要运行），macOS 需在「系统设置 → 隐私与安全性」点「仍要打开」。
 
 ## 开发
 

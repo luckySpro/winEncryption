@@ -173,14 +173,26 @@ pub async fn install<R: Runtime>(
                         || {},
                     )
                     .await
-                    .map_err(|e| e.to_string())?;
+                    .map_err(describe)?;
                 app.restart();
             }
             Ok(None) => last = "已是最新版本".into(),
-            Err(e) => last = e.to_string(),
+            Err(e) => last = describe(e),
         }
     }
     Err(last)
+}
+
+/// 把升级插件的错误转成界面能翻译的中文原文（其余保留原文，便于诊断）。
+fn describe(e: tauri_plugin_updater::Error) -> String {
+    use tauri_plugin_updater::Error as E;
+    match e {
+        E::Minisign(_) | E::SignatureUtf8(_) | E::Base64(_) => {
+            "升级包签名校验失败，已停止安装".into()
+        }
+        E::Reqwest(_) | E::Network(_) => "下载升级包失败，请检查网络后重试".into(),
+        other => other.to_string(),
+    }
 }
 
 /// 用系统浏览器打开下载页（升级失败时的退路）。
