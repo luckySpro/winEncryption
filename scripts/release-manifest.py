@@ -3,6 +3,7 @@
 用法：python3 scripts/release-manifest.py <版本> <产物目录> <下载地址前缀> <最低版本>
 产物目录中的文件名由 release.yml 统一命名，updater 签名文件为同名 .sig。"""
 import datetime, json, pathlib, sys
+sys.stdout.reconfigure(encoding='utf-8')
 
 ver, d, base, minimum = sys.argv[1], pathlib.Path(sys.argv[2]), sys.argv[3].rstrip('/'), sys.argv[4]
 now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')

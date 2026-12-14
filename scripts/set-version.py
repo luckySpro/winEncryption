@@ -1,5 +1,6 @@
 """统一设置版本号：python3 scripts/set-version.py 0.2.0（Cargo 工作区、两个 tauri.conf.json、前端 package.json）。"""
 import json, pathlib, re, sys
+sys.stdout.reconfigure(encoding='utf-8')
 
 v = sys.argv[1].lstrip('v')
 if not re.fullmatch(r'\d+\.\d+\.\d+', v):

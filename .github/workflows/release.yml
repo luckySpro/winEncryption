@@ -23,6 +23,7 @@ permissions:
 
 env:
   VERSION: ${{ inputs.version }}
+  PYTHONUTF8: "1"
 
 jobs:
   # 1. 各平台「仅查看」模板：安装包里带齐三个平台的模板，任一平台都能制作其他平台的交付包
