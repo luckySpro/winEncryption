@@ -214,9 +214,19 @@ pub fn pack(
     let res = pack_inner(src, &tmp, host, opts, progress);
     match res {
         Ok(mut s) => {
-            // 输出沿用宿主程序的权限（Unix 上保留可执行位）。
+            // 输出沿用宿主程序的权限（Unix 上保留可执行位），但始终可写：
+            // 安装目录里的模板可能是只读的，继承下来会让交付包无法覆盖或删除。
             if let Some(h) = host {
-                fs::set_permissions(&tmp, fs::metadata(h)?.permissions())?;
+                let mut perm = fs::metadata(h)?.permissions();
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::PermissionsExt;
+                    perm.set_mode(perm.mode() | 0o200);
+                }
+                #[cfg(not(unix))]
+                #[allow(clippy::permissions_set_readonly_false)]
+                perm.set_readonly(false);
+                fs::set_permissions(&tmp, perm)?;
             }
             fs::rename(&tmp, out)?;
             s.output_bytes = fs::metadata(out)?.len();

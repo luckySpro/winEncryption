@@ -270,8 +270,16 @@ fn self_check() -> i32 {
 
 pub fn run() {
     if std::env::args().any(|a| a == "--sealbox-self-check") {
+        // 发布版是 GUI 程序，没有控制台：挂到启动它的命令行窗口上，自检结果才能直接看到。
+        #[cfg(windows)]
+        unsafe {
+            windows_sys::Win32::System::Console::AttachConsole(
+                windows_sys::Win32::System::Console::ATTACH_PARENT_PROCESS,
+            );
+        }
         std::process::exit(self_check());
     }
+    install_panic_hook();
     let state = initial_state();
     let viewer = state.mode == Mode::Viewer;
     let builder = tauri::Builder::default()
@@ -279,11 +287,26 @@ pub fn run() {
         .manage(export::ExportState::default())
         .register_asynchronous_uri_scheme_protocol("seal", protocol::handle)
         .setup(move |app| {
+            create_main_window(app, viewer)?;
             if viewer {
                 protect_window(app.handle(), true);
             }
             Ok(())
         });
+    // 制作端只运行一个：再次启动时把已打开的窗口带到前面（两个制作端会争用同一份 WebView 数据目录）。
+    // 交付包各自使用独立的数据目录（见 create_main_window），可以和制作端、其他交付包同时打开。
+    #[cfg(feature = "maker")]
+    let builder = if viewer {
+        builder
+    } else {
+        builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.show();
+                let _ = w.set_focus();
+            }
+        }))
+    };
     #[cfg(feature = "maker")]
     let builder = builder
         .manage(maker::MakerState::default())
@@ -322,7 +345,82 @@ pub fn run() {
         export::export_cancel,
         export::reveal_dir,
     ]);
-    builder
-        .run(tauri::generate_context!())
-        .expect("启动云图SealBox 失败");
+    if let Err(e) = builder.run(tauri::generate_context!()) {
+        fatal(&format!("云图SealBox 启动失败：{e}"));
+    }
+}
+
+/// 主窗口按配置创建；交付包使用按进程隔离的 WebView 数据目录。
+/// Windows 上 WebView2 的数据目录被另一个进程（制作端或另一个交付包）占用时会直接启动失败（0x800700AA）。
+/// 窗口先隐藏，页面加载完成后再显示，避免首次启动时的白屏。
+fn create_main_window(app: &tauri::App, viewer: bool) -> tauri::Result<()> {
+    let Some(cfg) = app.config().app.windows.iter().find(|w| w.label == "main") else {
+        return Ok(());
+    };
+    let mut b =
+        tauri::WebviewWindowBuilder::from_config(app.handle(), cfg)?.on_page_load(|w, p| {
+            if matches!(p.event(), tauri::webview::PageLoadEvent::Finished) {
+                let _ = w.show();
+            }
+        });
+    if viewer {
+        b = b.data_directory(viewer_data_dir());
+    }
+    let w = b.build()?;
+    // 万一没收到加载完成事件，3 秒后也显示窗口，不能让程序「看不见」。
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(3));
+        let _ = w.show();
+    });
+    Ok(())
+}
+
+/// `临时目录/YuntuSealBox-webview/<进程号>`，顺便清理以前留下的目录。
+/// Windows 上正在使用的目录被锁定、删不掉，可以放心全部尝试；其他系统不加锁，
+/// 只清理 7 天没有改动的目录，避免删掉另一个正在运行的交付包的数据。
+fn viewer_data_dir() -> PathBuf {
+    let root = std::env::temp_dir().join("YuntuSealBox-webview");
+    if let Ok(rd) = std::fs::read_dir(&root) {
+        let week = std::time::Duration::from_secs(7 * 24 * 3600);
+        for e in rd.flatten() {
+            let stale = cfg!(windows)
+                || e.metadata()
+                    .and_then(|m| m.modified())
+                    .ok()
+                    .and_then(|t| t.elapsed().ok())
+                    .is_some_and(|age| age > week);
+            if stale {
+                let _ = std::fs::remove_dir_all(e.path());
+            }
+        }
+    }
+    root.join(std::process::id().to_string())
+}
+
+/// 致命错误：Windows 发布版没有控制台，必须弹窗告知，不能静默退出。
+pub(crate) fn fatal(msg: &str) -> ! {
+    eprintln!("{msg}");
+    let _ = rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title("云图SealBox")
+        .set_description(msg)
+        .set_buttons(rfd::MessageButtons::Ok)
+        .show();
+    std::process::exit(1);
+}
+
+fn install_panic_hook() {
+    std::panic::set_hook(Box::new(|info| {
+        let what = info
+            .payload()
+            .downcast_ref::<&str>()
+            .map(|s| s.to_string())
+            .or_else(|| info.payload().downcast_ref::<String>().cloned())
+            .unwrap_or_default();
+        let at = info
+            .location()
+            .map(|l| format!(" ({l})"))
+            .unwrap_or_default();
+        fatal(&format!("云图SealBox 意外退出：{what}{at}"));
+    }));
 }

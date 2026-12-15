@@ -109,6 +109,7 @@ const step = computed(() => (result.value ? 4 : license.value ? 3 : 2))
             <div class="row small muted"><span class="cur">{{ progress.current }}</span><span class="sp" />{{ humanSize(progress.done) }} / {{ humanSize(progress.total) }}</div>
           </div>
           <div v-if="result" class="note ok">{{ t('✓ 已导出 {n} 个文件（{size}），全部通过校验。', { n: result.files, size: humanSize(result.bytes) }) }}<a class="link" @click="api.revealDir(result.dir)">{{ t('打开文件夹') }}</a></div>
+          <div v-if="result?.renamed" class="note info">ⓘ {{ t('{n} 个文件或文件夹的名称含本机不允许的字符或仅大小写不同，已自动改名。', { n: result.renamed }) }}</div>
           <div v-if="license && error" class="note danger">⚠ {{ error }}</div>
         </div>
       </div>

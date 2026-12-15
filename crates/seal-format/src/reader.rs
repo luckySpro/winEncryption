@@ -41,6 +41,8 @@ pub struct ExportReport {
     pub files: usize,
     pub dirs: usize,
     pub bytes: u64,
+    /// 因本机文件名限制（非法字符、大小写重名）而改名的条目数。
+    pub renamed: usize,
 }
 
 fn read_at(f: &mut File, off: u64, buf: &mut [u8]) -> Result<(), FormatError> {
@@ -279,9 +281,11 @@ impl Package {
         fs::create_dir_all(dest)?;
         let root = dest.canonicalize()?;
         let mut rep = ExportReport::default();
+        let mut namer = crate::localname::LocalNamer::new(cfg!(windows));
         for (idx, e) in self.manifest.entries.iter().enumerate() {
             crate::validate_rel_path(&e.path)?;
-            let target: PathBuf = e.path.split('/').fold(root.clone(), |p, s| p.join(s));
+            let local = namer.local(&e.path, e.kind == EntryKind::Dir);
+            let target: PathBuf = local.split('/').fold(root.clone(), |p, s| p.join(s));
             match e.kind {
                 EntryKind::Dir => {
                     fs::create_dir_all(&target)?;
@@ -297,11 +301,14 @@ impl Package {
                             return Err(FormatError::BadPath(e.path.clone()));
                         }
                     }
-                    let tmp = target.with_file_name(format!(".{}.sealpart", e.name()));
+                    let fname = target.file_name().unwrap_or_default().to_string_lossy();
+                    let tmp = target.with_file_name(format!(".{fname}.sealpart"));
                     let res = (|| {
                         let mut out = File::options().write(true).create_new(true).open(&tmp)?;
                         let h = self.stream(idx, &mut |b| Ok(out.write_all(b)?))?;
                         out.sync_all()?;
+                        // Windows 上必须先关闭文件再改名，否则 U 盘、网络盘或杀毒扫描时会报「文件被占用」。
+                        drop(out);
                         if hex::encode(h) != e.sha256 {
                             return Err(FormatError::Corrupt("导出文件校验不一致"));
                         }
@@ -320,6 +327,7 @@ impl Package {
                 }
             }
         }
+        rep.renamed = namer.renamed;
         Ok(rep)
     }
 }

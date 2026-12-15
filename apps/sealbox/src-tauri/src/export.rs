@@ -115,6 +115,57 @@ pub struct ExportResult {
     dir: String,
     files: usize,
     bytes: u64,
+    renamed: usize,
+}
+
+/// 导出文件夹名：替换各系统不允许的字符，去掉首尾空格和末尾的点（Windows 会悄悄去掉，
+/// 导致返回的路径与实际不符），避开 CON、NUL 等保留名；为空时用「交付包导出」。
+pub(crate) fn export_dir_name(title: &str) -> String {
+    let s: String = title
+        .chars()
+        .map(|c| {
+            if r#"<>:"/\|?*"#.contains(c) || c.is_control() {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    let s = s.trim().trim_end_matches(['.', ' ']).trim_start();
+    if s.is_empty() {
+        return "交付包导出".into();
+    }
+    let stem = s
+        .split('.')
+        .next()
+        .unwrap_or("")
+        .trim_end()
+        .to_ascii_uppercase();
+    let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || ((stem.starts_with("COM") || stem.starts_with("LPT"))
+            && stem.len() == 4
+            && stem.as_bytes()[3].is_ascii_digit());
+    if reserved {
+        format!("{s}_导出")
+    } else {
+        s.to_string()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::export_dir_name as n;
+    #[test]
+    fn dir_names() {
+        assert_eq!(n("项目v1.0."), "项目v1.0");
+        assert_eq!(n("..."), "交付包导出");
+        assert_eq!(n("   "), "交付包导出");
+        assert_eq!(n("a/b:c?"), "a_b_c_");
+        assert_eq!(n("con"), "con_导出");
+        assert_eq!(n("COM1.txt"), "COM1.txt_导出");
+        assert_eq!(n(" 二期交付 . "), "二期交付");
+        assert_eq!(n("Console"), "Console");
+    }
 }
 
 /// 选择位置后，在其中新建以交付包名称命名的文件夹并导出全部文件（逐个校验 SHA-256）。
@@ -141,25 +192,11 @@ pub async fn export_all(
     else {
         return Ok(None);
     };
-    let title = p.manifest().title.clone();
-    let safe: String = title
-        .chars()
-        .map(|c| {
-            if r#"<>:"/\|?*"#.contains(c) || c.is_control() {
-                '_'
-            } else {
-                c
-            }
-        })
-        .collect();
-    let mut dest: PathBuf = dir.path().join(if safe.trim().is_empty() {
-        "交付包导出".into()
-    } else {
-        safe.trim().to_string()
-    });
+    let base = export_dir_name(&p.manifest().title);
+    let mut dest: PathBuf = dir.path().join(&base);
     let mut n = 2;
     while dest.exists() {
-        dest = dir.path().join(format!("{} ({n})", safe.trim()));
+        dest = dir.path().join(format!("{base} ({n})"));
         n += 1;
     }
     export.cancel.store(false, Ordering::SeqCst);
@@ -187,6 +224,7 @@ pub async fn export_all(
         dir: dest.display().to_string(),
         files: rep.files,
         bytes: rep.bytes,
+        renamed: rep.renamed,
     }))
 }
 

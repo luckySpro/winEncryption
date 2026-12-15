@@ -337,5 +337,6 @@
   "＋": "＋",
   "🔑 密钥与备份": "🔑 Key & backup",
   "升级包签名校验失败，已停止安装": "The update package failed signature verification. Installation stopped.",
-  "下载升级包失败，请检查网络后重试": "Could not download the update. Check your network and try again."
+  "下载升级包失败，请检查网络后重试": "Could not download the update. Check your network and try again.",
+  "{n} 个文件或文件夹的名称含本机不允许的字符或仅大小写不同，已自动改名。": "{n} files or folders had names this computer does not allow (or differed only in letter case) and were renamed."
 }

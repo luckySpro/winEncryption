@@ -179,7 +179,10 @@ mod store {
     pub fn save(k: &[u8; 32]) -> Result<(), DeviceError> {
         let p = path()?;
         std::fs::create_dir_all(p.parent().unwrap()).map_err(err)?;
-        std::fs::write(&p, call(k, true)?).map_err(err)
+        // 先写临时文件再改名，避免写到一半断电留下损坏的设备密钥。
+        let tmp = p.with_extension("dpapi.tmp");
+        std::fs::write(&tmp, call(k, true)?).map_err(err)?;
+        std::fs::rename(&tmp, &p).map_err(err)
     }
 }
 

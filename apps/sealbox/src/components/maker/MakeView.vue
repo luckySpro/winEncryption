@@ -65,7 +65,16 @@ async function load(path: string) {
     scanning.value = false
   }
 }
-defineExpose({ load })
+// 设置页保存后切回本页时重新读取（制作页用 v-show 保留，不会重新挂载）。
+// 水印只在用户没改过时跟随新的默认值。
+async function refreshSettings() {
+  const old = settings.value
+  const fresh = await api.settings()
+  if (!old || watermark.value === old.watermark) watermark.value = fresh.watermark
+  settings.value = fresh
+}
+
+defineExpose({ load, refreshSettings })
 
 async function pick() {
   const p = await api.pickSource(true)

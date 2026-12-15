@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import LangSwitch from './LangSwitch.vue'
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { api, inTauri, type AppInfo } from '../lib/api'
 import { theme, toggleTheme } from '../lib/theme'
 import Brand from './Brand.vue'
@@ -17,6 +17,7 @@ const q = new URLSearchParams(location.search)
 const tab = ref<Tab>((!inTauri && (q.get('tab') as Tab)) || 'make')
 const make = ref<InstanceType<typeof MakeView> | null>(null)
 let unlisten: (() => void) | null = null
+watch(tab, (v) => { if (v === 'make') void make.value?.refreshSettings() })
 
 onMounted(async () => {
   unlisten = await api.onFileDrop(async (paths) => {
