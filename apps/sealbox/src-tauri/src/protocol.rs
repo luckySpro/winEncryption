@@ -20,7 +20,17 @@ pub fn handle<R: tauri::Runtime>(
     let app = ctx.app_handle().clone();
     std::thread::spawn(move || {
         let state = app.state::<AppState>();
-        responder.respond(serve(&state, &req));
+        let mut r = serve(&state, &req);
+        // Windows 上页面（http://tauri.localhost）访问 http://seal.localhost 属于跨源：
+        // 所有响应（含 403/404/416/500）都要带 CORS 头，前端才能读到状态码和错误内容。
+        let h = r.headers_mut();
+        h.entry(header::ACCESS_CONTROL_ALLOW_ORIGIN)
+            .or_insert(header::HeaderValue::from_static("*"));
+        h.entry(header::ACCESS_CONTROL_EXPOSE_HEADERS)
+            .or_insert(header::HeaderValue::from_static(
+                "Content-Range, Content-Length, Accept-Ranges",
+            ));
+        responder.respond(r);
     });
 }
 

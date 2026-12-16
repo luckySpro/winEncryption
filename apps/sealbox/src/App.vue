@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { api, type AppInfo, type PackageView } from './lib/api'
+import { api, inTauri, type AppInfo, type PackageView } from './lib/api'
 import ViewerShell from './components/ViewerShell.vue'
 import Maker from './components/Maker.vue'
 import IssuerApp from './components/issuer/IssuerApp.vue'
@@ -46,7 +46,23 @@ async function closePackage() {
   await refresh()
 }
 
-onMounted(refresh)
+onMounted(async () => {
+  // 「打开交付包」请求排成一条队列：队列开头是一道门，初始化完成后才打开，
+  // 之后每个请求等上一个完成再执行，不会与初始化或彼此并发。
+  let openGate!: () => void
+  let queue: Promise<unknown> = new Promise<void>((r) => (openGate = r))
+  if (inTauri) {
+    const { listen } = await import('@tauri-apps/api/event')
+    await listen<string>('open-package', (e) => {
+      queue = queue.then(() => openPackage(e.payload)).catch(() => {})
+    })
+  }
+  try {
+    await refresh()
+  } finally {
+    openGate()
+  }
+})
 </script>
 
 <template>

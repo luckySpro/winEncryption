@@ -196,7 +196,11 @@ pub struct ScanEntryView {
 }
 
 #[derive(Serialize)]
-#[serde(rename_all = "camelCase", tag = "kind")]
+#[serde(
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    tag = "kind"
+)]
 pub enum ScanView {
     /// 拖入的是交付包本身。
     Package,
@@ -561,11 +565,14 @@ pub fn reveal(path: String) -> Result<(), String> {
     if !p.exists() {
         return Err("文件已不存在".into());
     }
+    // explorer 自己解析命令行：「/select,」和路径必须写成一个参数，路径加引号（含逗号、空格时才能定位）。
     #[cfg(windows)]
-    let r = std::process::Command::new("explorer")
-        .arg("/select,")
-        .arg(&p)
-        .spawn();
+    let r = {
+        use std::os::windows::process::CommandExt;
+        std::process::Command::new("explorer")
+            .raw_arg(format!("/select,\"{}\"", p.display()))
+            .spawn()
+    };
     #[cfg(target_os = "macos")]
     let r = std::process::Command::new("open").arg("-R").arg(&p).spawn();
     #[cfg(all(unix, not(target_os = "macos")))]

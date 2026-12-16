@@ -11,6 +11,7 @@
 mod classify;
 mod error;
 mod layout;
+mod localname;
 mod manifest;
 mod reader;
 mod writer;

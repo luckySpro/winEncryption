@@ -35,7 +35,8 @@ let timer = 0
 
 async function refresh() {
   st.value = await api.issuer.status()
-  if (tab.value === 'log' || !inTauri) log.value = await api.issuer.log().catch(() => [])
+  // 「签发授权」页也显示最近签发，所以始终读取记录。
+  log.value = await api.issuer.log().catch(() => [])
 }
 onMounted(async () => {
   await refresh()
@@ -74,6 +75,7 @@ const setup = (imp: boolean) =>
 const unlock = () =>
   run(async () => {
     st.value = await api.issuer.unlock(pass.value)
+    log.value = await api.issuer.log().catch(() => log.value)
     pass.value = ''
   })
 const lock = () => run(async () => void (st.value = await api.issuer.lock()))
@@ -93,6 +95,7 @@ const doIssue = () =>
   run(async () => {
     issued.value = await api.issuer.issue(code.value, days.value, note.value)
     st.value = await api.issuer.status()
+    log.value = await api.issuer.log().catch(() => log.value)
   })
 async function copy(s: string) {
   await navigator.clipboard.writeText(s)

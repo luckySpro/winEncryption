@@ -23,7 +23,7 @@ export interface HistoryItem { time: number; title: string; recipient: string; p
 export interface RequestView { code: string; device: string }
 export interface LicenseView { issued: number; expires: number }
 export interface ExportProgress { done: number; total: number; current: string }
-export interface ExportResult { dir: string; files: number; bytes: number }
+export interface ExportResult { dir: string; files: number; bytes: number; renamed?: number }
 
 export interface UpdateView { status: 'up_to_date' | 'optional' | 'required' | 'unknown'; current: string; latest: string | null; minimum: string | null; notes: string; fresh: boolean; downloadPage: string }
 export interface InstallProgress { done: number; total: number | null }

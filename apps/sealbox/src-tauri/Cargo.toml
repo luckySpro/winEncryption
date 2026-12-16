@@ -25,10 +25,14 @@ seal-license.workspace = true
 seal-device.workspace = true
 seal-macapp = { workspace = true, optional = true }
 seal-update = { workspace = true, optional = true, features = ["app"] }
+tauri-plugin-single-instance = { version = "2", optional = true }
 
 [features]
 default = ["maker"]
 # 制作模式：打包、打开其他交付包。交付包里的「仅查看」版本关闭此特性。
-maker = ["dep:seal-macapp", "dep:seal-update"]
+maker = ["dep:seal-macapp", "dep:seal-update", "dep:tauri-plugin-single-instance"]
 # 由 tauri build 自动开启，用于生产环境内嵌前端资源。
 custom-protocol = ["tauri/custom-protocol"]
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_System_Console"] }

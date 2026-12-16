@@ -174,7 +174,14 @@ pub async fn install<R: Runtime>(
                     )
                     .await
                     .map_err(describe)?;
+                // Windows：插件启动 NSIS 安装器后已用 process::exit 退出，由安装器（passive）负责重启，
+                // 走不到这里；macOS / Linux 替换完成后由我们重启。
+                #[cfg(not(windows))]
                 app.restart();
+                #[cfg(windows)]
+                app.exit(0);
+                #[cfg(windows)]
+                return Ok(());
             }
             Ok(None) => last = "已是最新版本".into(),
             Err(e) => last = describe(e),
