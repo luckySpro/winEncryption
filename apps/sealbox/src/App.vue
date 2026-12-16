@@ -47,14 +47,21 @@ async function closePackage() {
 }
 
 onMounted(async () => {
-  // 先注册监听再初始化：启动过程中收到的「打开交付包」请求排在初始化之后执行，不会丢。
-  let ready: Promise<void> = Promise.resolve()
+  // 「打开交付包」请求排成一条队列：队列开头是一道门，初始化完成后才打开，
+  // 之后每个请求等上一个完成再执行，不会与初始化或彼此并发。
+  let openGate!: () => void
+  let queue: Promise<unknown> = new Promise<void>((r) => (openGate = r))
   if (inTauri) {
     const { listen } = await import('@tauri-apps/api/event')
-    await listen<string>('open-package', (e) => void ready.then(() => openPackage(e.payload)))
+    await listen<string>('open-package', (e) => {
+      queue = queue.then(() => openPackage(e.payload)).catch(() => {})
+    })
   }
-  ready = refresh()
-  await ready
+  try {
+    await refresh()
+  } finally {
+    openGate()
+  }
 })
 </script>
 
