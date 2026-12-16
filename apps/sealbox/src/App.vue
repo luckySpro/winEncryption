@@ -47,12 +47,14 @@ async function closePackage() {
 }
 
 onMounted(async () => {
-  await refresh()
-  // 制作端已打开时再双击交付包：由已运行的制作端打开它。
+  // 先注册监听再初始化：启动过程中收到的「打开交付包」请求排在初始化之后执行，不会丢。
+  let ready: Promise<void> = Promise.resolve()
   if (inTauri) {
     const { listen } = await import('@tauri-apps/api/event')
-    await listen<string>('open-package', (e) => void openPackage(e.payload))
+    await listen<string>('open-package', (e) => void ready.then(() => openPackage(e.payload)))
   }
+  ready = refresh()
+  await ready
 })
 </script>
 
