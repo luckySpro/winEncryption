@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { api, type AppInfo, type PackageView } from './lib/api'
+import { api, inTauri, type AppInfo, type PackageView } from './lib/api'
 import ViewerShell from './components/ViewerShell.vue'
 import Maker from './components/Maker.vue'
 import IssuerApp from './components/issuer/IssuerApp.vue'
@@ -46,7 +46,14 @@ async function closePackage() {
   await refresh()
 }
 
-onMounted(refresh)
+onMounted(async () => {
+  await refresh()
+  // 制作端已打开时再双击交付包：由已运行的制作端打开它。
+  if (inTauri) {
+    const { listen } = await import('@tauri-apps/api/event')
+    await listen<string>('open-package', (e) => void openPackage(e.payload))
+  }
+})
 </script>
 
 <template>

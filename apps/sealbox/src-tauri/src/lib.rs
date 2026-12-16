@@ -299,11 +299,19 @@ pub fn run() {
     let builder = if viewer {
         builder
     } else {
-        builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        builder.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.unminimize();
                 let _ = w.show();
                 let _ = w.set_focus();
+            }
+            // 第二次启动带着交付包路径（双击关联、命令行）：交给已打开的制作端去打开。
+            if let Some(a) = args.get(1) {
+                let p = std::path::Path::new(&cwd).join(a);
+                if Package::probe(&p).is_ok() {
+                    use tauri::Emitter;
+                    let _ = app.emit("open-package", p.display().to_string());
+                }
             }
         }))
     };
@@ -375,26 +383,44 @@ fn create_main_window(app: &tauri::App, viewer: bool) -> tauri::Result<()> {
     Ok(())
 }
 
-/// `临时目录/YuntuSealBox-webview/<进程号>`，顺便清理以前留下的目录。
-/// Windows 上正在使用的目录被锁定、删不掉，可以放心全部尝试；其他系统不加锁，
-/// 只清理 7 天没有改动的目录，避免删掉另一个正在运行的交付包的数据。
+/// `临时目录/YuntuSealBox-webview/<进程号>`，并清理已经退出的交付包留下的目录。
+/// 每个交付包在运行期间持有 `<进程号>.lock` 的独占锁；能拿到锁的目录说明主人已退出，才删除。
 fn viewer_data_dir() -> PathBuf {
     let root = std::env::temp_dir().join("YuntuSealBox-webview");
+    let _ = std::fs::create_dir_all(&root);
     if let Ok(rd) = std::fs::read_dir(&root) {
-        let week = std::time::Duration::from_secs(7 * 24 * 3600);
         for e in rd.flatten() {
-            let stale = cfg!(windows)
-                || e.metadata()
-                    .and_then(|m| m.modified())
-                    .ok()
-                    .and_then(|t| t.elapsed().ok())
-                    .is_some_and(|age| age > week);
-            if stale {
-                let _ = std::fs::remove_dir_all(e.path());
+            let path = e.path();
+            if !path.is_dir() {
+                continue;
+            }
+            let lock = path.with_extension("lock");
+            let free = std::fs::OpenOptions::new()
+                .create(true)
+                .truncate(false)
+                .write(true)
+                .open(&lock)
+                .ok()
+                .is_some_and(|f| f.try_lock().is_ok());
+            if free {
+                let _ = std::fs::remove_dir_all(&path);
+                let _ = std::fs::remove_file(&lock);
             }
         }
     }
-    root.join(std::process::id().to_string())
+    let dir = root.join(std::process::id().to_string());
+    // 锁文件一直打开到进程结束（系统随进程释放锁）。
+    if let Ok(f) = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(dir.with_extension("lock"))
+    {
+        if f.lock().is_ok() {
+            std::mem::forget(f);
+        }
+    }
+    dir
 }
 
 /// 致命错误：Windows 发布版没有控制台，必须弹窗告知，不能静默退出。
